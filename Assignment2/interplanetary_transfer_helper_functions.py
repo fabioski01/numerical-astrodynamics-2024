@@ -378,7 +378,7 @@ def get_unperturbed_propagator_settings(
 
     # Create acceleration models.
     acceleration_models = propagation_setup.create_acceleration_models(
-        bodies, acceleration_settings, bodies_to_propagate, central_bodies)
+        create_simulation_bodies(), acceleration_settings, bodies_to_propagate, central_bodies)
 
     # CREATE PROPAGATION SETTINGS #############################################
     # Define initial state.
@@ -390,16 +390,8 @@ def get_unperturbed_propagator_settings(
         ephemeris_time=departure_epoch
     )
 
-    # Define required outputs # in single norm, point mass for sun and jupiter, harmonic for ganym
-    dependent_variables_to_save = [  # propagation_setup.dependent_variable.total_acceleration("JUICE"),
-        propagation_setup.dependent_variable.keplerian_state("Spacecraft", "Sun"),
-        # propagation_setup.dependent_variable.latitude("JUICE", "Ganymede"),
-        # propagation_setup.dependent_variable.longitude("JUICE", "Ganymede"),
-        # propagation_setup.dependent_variable.single_acceleration(propagation_setup.acceleration.point_mass_gravity_type, "JUICE", "Sun"),
-        # propagation_setup.dependent_variable.single_acceleration(propagation_setup.acceleration.point_mass_gravity_type, "JUICE", "Io"),
-        # propagation_setup.dependent_variable.single_acceleration_norm(propagation_setup.acceleration.spherical_harmonic_gravity_type, "JUICE", "Ganymede"),
-        # propagation_setup.dependent_variable.single_acceleration_norm(propagation_setup.acceleration.point_mass_gravity_type, "JUICE", "Ganymede"),
-    ]
+    # Define required outputs
+    dependent_variables_to_save = [propagation_setup.dependent_variable.keplerian_state("Spacecraft", "Sun"),]
 
     # Create propagation settings.
     termination_settings = propagation_setup.propagator.time_termination(arrival_epoch)
@@ -415,6 +407,8 @@ def get_unperturbed_propagator_settings(
     )
 
     return propagator_settings
+
+
 
 # STUDENT CODE TASK - full function (except signature and return)
 def get_perturbed_propagator_settings(
