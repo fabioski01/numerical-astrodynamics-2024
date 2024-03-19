@@ -361,9 +361,58 @@ def get_unperturbed_propagator_settings(
     ------
     Propagation settings of the unperturbed trajectory.
     """
+    # Use the Lambert arc’s initial state ¯x(t0) as initial state for the numerical
+    # propagation (spacecraft w.r.t. Sun), with the given initial time t0. Run
+    # the code to propagate the state of the spacecraft using only the Sun’s
+    # point-mass attraction, with the Sun as propagation origin.
 
-    # Create propagation settings. # 5943183	2	2132.212895	157.9635921
-    propagator_settings = XXXX
+    # CREATE ACCELERATIONS ####################################################
+    # Define bodies that are propagated, and their central bodies of propagation.
+    bodies_to_propagate = ['Spacecraft']
+    central_bodies = ['Sun']
+
+    acceleration_settings_on_vehicle = dict(Sun=[propagation_setup.acceleration.point_mass_gravity()])
+
+    # Create global accelerations dictionary.
+    acceleration_settings = {'Spacecraft': acceleration_settings_on_vehicle}
+
+    # Create acceleration models.
+    acceleration_models = propagation_setup.create_acceleration_models(
+        bodies, acceleration_settings, bodies_to_propagate, central_bodies)
+
+    # CREATE PROPAGATION SETTINGS #############################################
+    # Define initial state.
+    system_initial_state = spice.get_body_cartesian_state_at_epoch(
+        target_body_name='Spacecraft',
+        observer_body_name='Sun',
+        reference_frame_name='ECLIPJ2000',
+        aberration_corrections='NONE',
+        ephemeris_time=departure_epoch
+    )
+
+    # Define required outputs # in single norm, point mass for sun and jupiter, harmonic for ganym
+    dependent_variables_to_save = [  # propagation_setup.dependent_variable.total_acceleration("JUICE"),
+        propagation_setup.dependent_variable.keplerian_state("Spacecraft", "Sun"),
+        # propagation_setup.dependent_variable.latitude("JUICE", "Ganymede"),
+        # propagation_setup.dependent_variable.longitude("JUICE", "Ganymede"),
+        # propagation_setup.dependent_variable.single_acceleration(propagation_setup.acceleration.point_mass_gravity_type, "JUICE", "Sun"),
+        # propagation_setup.dependent_variable.single_acceleration(propagation_setup.acceleration.point_mass_gravity_type, "JUICE", "Io"),
+        # propagation_setup.dependent_variable.single_acceleration_norm(propagation_setup.acceleration.spherical_harmonic_gravity_type, "JUICE", "Ganymede"),
+        # propagation_setup.dependent_variable.single_acceleration_norm(propagation_setup.acceleration.point_mass_gravity_type, "JUICE", "Ganymede"),
+    ]
+
+    # Create propagation settings.
+    termination_settings = propagation_setup.propagator.time_termination(arrival_epoch)
+    propagator_settings = propagation_setup.propagator.translational(
+        central_bodies,
+        acceleration_models,
+        bodies_to_propagate,
+        system_initial_state,
+        departure_epoch,
+        fixed_step_size,
+        termination_settings,
+        output_variables=dependent_variables_to_save
+    )
 
     return propagator_settings
 
