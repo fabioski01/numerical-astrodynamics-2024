@@ -23,11 +23,11 @@ from tudatpy.numerical_simulation import propagation
 from tudatpy.astro import two_body_dynamics
 from tudatpy.astro import element_conversion
 
-# Define departure/arrival epoch - in seconds since J2000
-departure_epoch = 0
-time_of_flight = 6000
+# Define departure/arrival epoch - in seconds since J2000 # 5943183	2	2132.212895	157.9635921
+departure_epoch = 2132.212895 # departure time in days
+time_of_flight = 157.9635921 # flight time in days
 arrival_epoch = departure_epoch + time_of_flight
-target_body = 2
+target_body = 2 # Venus is target body
 global_frame_orientation = 'ECLIPJ2000'
 fixed_step_size = 3600.0
 
@@ -60,7 +60,7 @@ def write_propagation_results_to_file(
 
     <output_directory/file_output_identifier>_numerical_states.dat
     <output_directory/file_output_identifier>_dependent_variables.dat
-    <output_directory/file_output_identifier>_lambert_statess.dat
+    <output_directory/file_output_identifier>_lambert_states.dat
 
 
     Return
@@ -362,7 +362,7 @@ def get_unperturbed_propagator_settings(
     Propagation settings of the unperturbed trajectory.
     """
 
-    # Create propagation settings.
+    # Create propagation settings. # 5943183	2	2132.212895	157.9635921
     propagator_settings = XXXX
 
     return propagator_settings
@@ -434,9 +434,25 @@ def create_simulation_bodies( ) -> environment.SystemOfBodies:
     Body objects required for the simulation.
 
     """
-
-    bodies = XXXX
-
+    spice.load_standard_kernels()
+    bodies_to_create = ['Earth', 'Mars', 'Venus', 'Sun', 'Moon', 'Jupiter', 'Saturn'] # Point-mass gravity by Venus, Earth, Moon, Mars, Jupiter, Saturn and Sun
+    global_frame_origin = 'Sun'
+    global_frame_orientation = 'ECLIPJ2000'
+    body_settings = environment_setup.get_default_body_settings(
+        bodies_to_create, global_frame_origin,global_frame_orientation)  # Create default body settings, usually from `spice`.
+    # Create environment
+    bodies = environment_setup.create_system_of_bodies(body_settings)  # Create system of selected celestial bodies
+    # Create vehicle object # Use a reference area of 20 m2, a radiation pressure coefficient of 1.2, and a vehicle mass of 1000 kg.
+    bodies.create_empty_body('Spacecraft')
+    bodies.get_body("Spacecraft").mass = 1000
+    # Create radiation pressure settings, and add to vehicle
+    # Cannonball radiation pressure from the Sun, including shadowing by ?
+    reference_area_radiation = 20  # reference area 20 m2
+    radiation_pressure_coefficient = 1.2  # spacecraft radiation pressure coefficient Cr=1.2,
+    occulting_bodies_dict = dict()
+    occulting_bodies_dict["Sun"] = ["Venus"] # is this needed?
+    vehicle_target_settings = environment_setup.radiation_pressure.cannonball_radiation_target(
+        reference_area_radiation, radiation_pressure_coefficient, occulting_bodies_dict)
+    environment_setup.add_radiation_pressure_target_model(
+        bodies, "Spacecraft", vehicle_target_settings)
     return bodies
-
-
