@@ -12,7 +12,7 @@ http://tudat.tudelft.nl/LICENSE.
 from interplanetary_transfer_helper_functions import *
 
 # Load spice kernels.
-spice.load_standard_kernels( )
+spice.load_standard_kernels()
 
 # Define directory where simulation output will be written
 output_directory = "./SimulationOutput/"
@@ -40,11 +40,13 @@ cases = ['case_i', 'case_ii', 'case_iii']
 for case in cases:
 
     # Define the initial and final propagation time for the current case
-    departure_epoch_with_buffer = XXXX
-    arrival_epoch_with_buffer = XXXX
+    departure_epoch_with_buffer = departure_epoch + 3600
+    arrival_epoch_with_buffer = arrival_epoch - 3600
 
     # Perform propagation
-    dynamics_simulator = XXXX
+    termination_settings = propagation_setup.propagator.time_termination(arrival_epoch)
+    dynamics_simulator = propagate_trajectory(departure_epoch, termination_settings, bodies, lambert_arc_ephemeris,
+                                              use_perturbations=True)
     write_propagation_results_to_file(
         dynamics_simulator, lambert_arc_ephemeris, "Q2a_" + str(cases.index(case)), output_directory)
 
