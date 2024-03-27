@@ -11,8 +11,10 @@ http://tudat.tudelft.nl/LICENSE.
 
 from interplanetary_transfer_helper_functions import *
 
-from tudatpy.util import result2array # I added this
+import numpy as np # I added this
+from tudatpy.util import result2array
 from matplotlib import pyplot as plt
+from mpl_toolkits.mplot3d import Axes3D
 
 # Load spice kernels.
 spice.load_standard_kernels( )
@@ -47,9 +49,10 @@ lambert_history = get_lambert_arc_history( lambert_arc_ephemeris, state_history 
 
 #%%
 ###########################################################################
-# NEW STUFF #################################################
+# NEW STUFF ###############################################################
 ###########################################################################
 numerical_cartesian_elements = result2array(state_history)
+lambert_cartesian_elements = result2array(lambert_history)
 
 # for plotting
 dependent_variables = dynamics_simulator.dependent_variable_history
@@ -61,39 +64,49 @@ time_days = [t / constants.JULIAN_DAY - departure_epoch / constants.JULIAN_DAY f
 #%%
 #plotting
 
-fig, ((ax1, ax4), (ax2, ax5), (ax3, ax6)) = plt.subplots(3, 2, figsize=(9, 9))
+fig, (ax1, ax2, ax3) = plt.subplots(3, 1, figsize=(9, 9))
 #fig.suptitle('difference between numerical and analytical Cartesian elements
 # x position
-x_pos_diff = numerical_cartesian_elements[:, 1] - lambert_history[:,1]
+x_pos_diff = numerical_cartesian_elements[:, 1] - lambert_cartesian_elements[:,1]
 ax1.plot(time_days, x_pos_diff)
 ax1.set_ylabel('x direction')
 ax1.set_title('Position difference [m]')
 # y  position
-y_pos_diff = numerical_cartesian_elements[:, 2] - lambert_history[:,2]
+y_pos_diff = numerical_cartesian_elements[:, 2] - lambert_cartesian_elements[:,2]
 ax2.plot(time_days, y_pos_diff)
-ax2.set_ylabel('y direction [m]')
+ax2.set_ylabel('y direction')
 # z  position
-z_pos_diff = numerical_cartesian_elements[:, 3] - lambert_history[:,3]
+z_pos_diff = (numerical_cartesian_elements[:, 3]) - lambert_cartesian_elements[:,3]
 ax3.plot(time_days, z_pos_diff)
-ax3.set_ylabel('z direction [m]')
-# x velocity
-x_vel_diff = numerical_cartesian_elements[:, 4] - lambert_history[:,4]
-ax4.plot(time_days, x_vel_diff)
-ax4.set_title('Velocity difference [m]')
-# ax4.set_ylabel('x_vel_diff [m/s]')
-# y velocity
-y_vel_diff = numerical_cartesian_elements[:, 5] - lambert_history[:,5]
-ax5.plot(time_days, y_vel_diff)
-# ax5.set_ylabel('y_vel_diff [m/s]')
-# z  velocity
-z_vel_diff = numerical_cartesian_elements[:, 6] - lambert_history[:,6]
-ax6.plot(time_days, z_vel_diff)
-# ax6.set_ylabel('z_vel_diff [m/s')
+ax3.set_ylabel('z direction')
 
 for ax in fig.get_axes():
     ax.set_xlabel('Time [days]')
     #ax.set_xlim([min(time_days), max(time_days)])
     ax.grid()
+plt.tight_layout()
+plt.show()
+
+#3D PLOT
+# Creating the figure
+fig = plt.figure(figsize=(12,12))
+ax = fig.add_subplot(111, projection='3d')
+
+# Extracting x, y, and z coordinates
+x_3dplot = lambert_cartesian_elements[:, 1]
+y_3dplot = lambert_cartesian_elements[:, 2]
+z_3dplot = lambert_cartesian_elements[:, 3]
+
+# Plotting
+ax.plot3D(x_3dplot, y_3dplot, z_3dplot, 'red')  # For a line plot
+# ax.scatter3D(x, y, z, c=z, cmap='Greens')  # For a scatter plot
+
+# Adding labels
+ax.set_xlabel('X')
+ax.set_ylabel('Y')
+ax.set_zlabel('Z')
+
+# Display the plot
 plt.tight_layout()
 plt.show()
 
