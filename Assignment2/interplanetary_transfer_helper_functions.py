@@ -9,7 +9,6 @@ a copy of the license with this file. If not, please or visit:
 http://tudat.tudelft.nl/LICENSE.
 '''
 
-
 import numpy as np
 from tudatpy.io import save2txt
 from tudatpy import constants
@@ -24,12 +23,13 @@ from tudatpy.astro import two_body_dynamics
 from tudatpy.astro import element_conversion
 
 # Define departure/arrival epoch - in seconds since J2000 # 5943183	2	2132.212895	157.9635921
-departure_epoch = 2132.212895 # departure time in days
-time_of_flight = 157.9635921 # flight time in days
+departure_epoch = 2132.212895  # departure time in days
+time_of_flight = 157.9635921  # flight time in days
 arrival_epoch = departure_epoch + time_of_flight
-target_body = 2 # Venus is target body
+target_body = 'Venus'  # Venus is target body
 global_frame_orientation = 'ECLIPJ2000'
 fixed_step_size = 3600.0
+
 
 ################ HELPER FUNCTIONS: DO NOT MODIFY ########################################
 
@@ -91,13 +91,13 @@ def write_propagation_results_to_file(
 
     return
 
+
 # DO NOT MODIFY THIS FUNCTION (OR, DO SO AT YOUR OWN RISK)
 def get_lambert_problem_result(
         bodies: environment.SystemOfBodies,
         target_body: str,
         departure_epoch: float,
-        arrival_epoch: float ) -> environment.Ephemeris:
-
+        arrival_epoch: float) -> environment.Ephemeris:
     """"
     This function solved Lambert's problem for a transfer from Earth (at departure epoch) to
     a target body (at arrival epoch), with the states of Earth and the target body defined
@@ -150,7 +150,7 @@ def get_lambert_problem_result(
 
     # Compute Keplerian state of Lambert arc
     lambert_arc_keplerian_elements = element_conversion.cartesian_to_keplerian(lambert_arc_initial_state,
-                                                                       central_body_gravitational_parameter)
+                                                                               central_body_gravitational_parameter)
 
     # Setup Keplerian ephemeris model that describes the Lambert arc
     kepler_ephemeris = environment_setup.create_body_ephemeris(
@@ -159,10 +159,11 @@ def get_lambert_problem_result(
 
     return kepler_ephemeris
 
+
 # DO NOT MODIFY THIS FUNCTION (OR, DO SO AT YOUR OWN RISK)
 def get_lambert_arc_history(
         lambert_arc_ephemeris: environment.Ephemeris,
-        simulation_result: dict ) -> dict:
+        simulation_result: dict) -> dict:
     """"
     This function extracts the state history (as a dict with time as keys, and Cartesian states as values)
     from an Ephemeris object defined by a lambert solver. This function takes a dictionary of states (simulation_result)
@@ -190,6 +191,7 @@ def get_lambert_arc_history(
 
     return lambert_arc_states
 
+
 # DO NOT MODIFY THIS FUNCTION (OR, DO SO AT YOUR OWN RISK)
 def propagate_trajectory(
         initial_time: float,
@@ -198,9 +200,8 @@ def propagate_trajectory(
         lambert_arc_ephemeris: environment.Ephemeris,
         use_perturbations: bool,
         initial_state_correction=np.array([0, 0, 0, 0, 0, 0]),
-        use_rsw_acceleration = False,
-        rsw_acceleration_magnitude = np.array([0,0,0])) -> numerical_simulation.SingleArcSimulator:
-
+        use_rsw_acceleration=False,
+        rsw_acceleration_magnitude=np.array([0, 0, 0])) -> numerical_simulation.SingleArcSimulator:
     """
     This function will be repeatedly called throughout the assignment. Propagates the trajectory based
     on several input parameters
@@ -237,7 +238,8 @@ def propagate_trajectory(
     # Get propagator settings for perturbed/unperturbed forwards/backwards arcs
     if use_perturbations:
         propagator_settings = get_perturbed_propagator_settings(
-            bodies, lambert_arc_initial_state, initial_time, termination_condition, use_rsw_acceleration,rsw_acceleration_magnitude)
+            bodies, lambert_arc_initial_state, initial_time, termination_condition, use_rsw_acceleration,
+            rsw_acceleration_magnitude)
 
     else:
         propagator_settings = get_unperturbed_propagator_settings(
@@ -248,6 +250,7 @@ def propagate_trajectory(
 
     return dynamics_simulator
 
+
 # DO NOT MODIFY THIS FUNCTION (OR, DO SO AT YOUR OWN RISK)
 def propagate_variational_equations(
         initial_time: float,
@@ -255,8 +258,8 @@ def propagate_variational_equations(
         bodies: environment.SystemOfBodies,
         lambert_arc_ephemeris: environment.Ephemeris,
         initial_state_correction=np.array([0, 0, 0, 0, 0, 0]),
-        use_rsw_acceleration = False,
-        rsw_acceleration_magnitude = np.array([0,0,0])) -> numerical_simulation.SingleArcVariationalSimulator:
+        use_rsw_acceleration=False,
+        rsw_acceleration_magnitude=np.array([0, 0, 0])) -> numerical_simulation.SingleArcVariationalSimulator:
     """
     Propagates the variational equations for a given range of epochs for a perturbed trajectory.
 
@@ -304,11 +307,12 @@ def propagate_variational_equations(
 
     return variational_equations_solver
 
+
 # DO NOT MODIFY THIS FUNCTION (OR, DO SO AT YOUR OWN RISK)
 def get_sensitivity_parameter_set(
         propagator_settings: propagation_setup.propagator.PropagatorSettings,
         bodies: environment.SystemOfBodies,
-        use_rsw_acceleration = False) -> numerical_simulation.estimation.EstimatableParameterSet:
+        use_rsw_acceleration=False) -> numerical_simulation.estimation.EstimatableParameterSet:
     """
     Function creating the parameters for which the variational equations are to be solved.
 
@@ -343,7 +347,7 @@ def get_unperturbed_propagator_settings(
         bodies: environment.SystemOfBodies,
         initial_state: np.array,
         initial_time: float,
-        termination_condition ) -> propagation_setup.propagator.SingleArcPropagatorSettings:
+        termination_condition) -> propagation_setup.propagator.SingleArcPropagatorSettings:
     """
     Creates the propagator settings for an unperturbed trajectory.
 
@@ -378,46 +382,49 @@ def get_unperturbed_propagator_settings(
 
     # Create acceleration models.
     acceleration_models = propagation_setup.create_acceleration_models(
-        create_simulation_bodies(), acceleration_settings, bodies_to_propagate, central_bodies)
+        bodies, acceleration_settings, bodies_to_propagate, central_bodies)
 
     # CREATE PROPAGATION SETTINGS #############################################
-    # Define initial state.
-    system_initial_state = spice.get_body_cartesian_state_at_epoch(
-        target_body_name='Spacecraft',
-        observer_body_name='Sun',
-        reference_frame_name='ECLIPJ2000',
-        aberration_corrections='NONE',
-        ephemeris_time=departure_epoch
-    )
+    # # Define initial state. ALREADY DEFINED
+    # system_initial_state = spice.get_body_cartesian_state_at_epoch(
+    #     target_body_name='Spacecraft',
+    #     observer_body_name='Sun',
+    #     reference_frame_name='ECLIPJ2000',
+    #     aberration_corrections='NONE',
+    #     ephemeris_time=departure_epoch
+    # )
 
     # Define required outputs
-    dependent_variables_to_save = [propagation_setup.dependent_variable.keplerian_state("Spacecraft", "Sun"),]
+    dependent_variables_to_save = [propagation_setup.dependent_variable.keplerian_state("Spacecraft", "Sun"), ]
+
+    # Create numerical integrator settings.
+    integrator_settings = propagation_setup.integrator.runge_kutta_4(fixed_step_size)
 
     # Create propagation settings.
-    termination_settings = propagation_setup.propagator.time_termination(arrival_epoch)
     propagator_settings = propagation_setup.propagator.translational(
         central_bodies,
         acceleration_models,
         bodies_to_propagate,
-        system_initial_state,
-        departure_epoch,
-        fixed_step_size,
-        termination_settings,
+        initial_state,
+        initial_time,
+        integrator_settings,
+        termination_condition,
         output_variables=dependent_variables_to_save
-    )
+    )  # swapped system_initial_state, departure_epoch, fixed_step_size, termination_settings
+
+    propagator_settings.print_settings.print_initial_and_final_conditions = True
 
     return propagator_settings
-
 
 
 # STUDENT CODE TASK - full function (except signature and return)
 def get_perturbed_propagator_settings(
         bodies: environment.SystemOfBodies,
         initial_state: np.array,
-        initial_time : float,
+        initial_time: float,
         termination_condition: propagation_setup.propagator.PropagationTerminationSettings,
-        use_rsw_acceleration = False,
-        rsw_acceleration_magnitude = np.array([0,0,0])) -> propagation_setup.propagator.SingleArcPropagatorSettings:
+        use_rsw_acceleration=False,
+        rsw_acceleration_magnitude=np.array([0, 0, 0])) -> propagation_setup.propagator.SingleArcPropagatorSettings:
     """
     Creates the propagator settings for a perturbed trajectory.
 
@@ -462,8 +469,6 @@ def get_perturbed_propagator_settings(
     # Create global accelerations dictionary.
     acceleration_settings = {'Spacecraft': acceleration_settings_on_spacecraft}
 
-
-
     # DO NOT MODIFY, and keep AFTER creation of acceleration_settings_on_spacecraft, but before
     # call to function create_acceleration_models
     # (line is added for compatibility with question 4)
@@ -473,43 +478,49 @@ def get_perturbed_propagator_settings(
 
     # Create acceleration models.
     acceleration_models = propagation_setup.create_acceleration_models(
-        create_simulation_bodies(), acceleration_settings, bodies_to_propagate, central_bodies)
+        bodies, acceleration_settings, bodies_to_propagate, central_bodies)
 
     # CREATE PROPAGATION SETTINGS #############################################
-    # Define initial state.
-    system_initial_state = spice.get_body_cartesian_state_at_epoch(
-        target_body_name='Spacecraft',
-        observer_body_name='Sun',
-        reference_frame_name='ECLIPJ2000',
-        aberration_corrections='NONE',
-        ephemeris_time=departure_epoch
-    )
+    # # Define initial state. ALREADY DEFINED
+    # system_initial_state = spice.get_body_cartesian_state_at_epoch(
+    #     target_body_name='Spacecraft',
+    #     observer_body_name='Sun',
+    #     reference_frame_name='ECLIPJ2000',
+    #     aberration_corrections='NONE',
+    #     ephemeris_time=departure_epoch
+    # )
 
     # Define required outputs
     dependent_variables_to_save = [propagation_setup.dependent_variable.keplerian_state("Spacecraft", "Sun"), ]
 
     # Create propagation settings.
-    termination_settings = propagation_setup.propagator.time_termination(arrival_epoch)
+    # termination_settings = propagation_setup.propagator.time_termination(arrival_epoch) ALREADY DONE
 
+    # Create numerical integrator settings.
+    integrator_settings = propagation_setup.integrator.runge_kutta_4(
+        fixed_step_size
+    )
     # Create propagation settings.
     propagator_settings = propagation_setup.propagator.translational(
         central_bodies,
         acceleration_models,
         bodies_to_propagate,
-        system_initial_state,
-        departure_epoch,
-        fixed_step_size,
-        termination_settings,
+        initial_state,
+        initial_time,
+        integrator_settings,
+        termination_condition,
         output_variables=dependent_variables_to_save
-    )
+    )  # swapped system_initial_state, departure_epoch, fixed_step_size, termination_settings
+
+    propagator_settings.print_settings.print_initial_and_final_conditions = True
 
     return propagator_settings
+
 
 # STUDENT CODE TASK - full function (except signature and return)
 # NOTE: Keep this function the same for each question (it does no harm if bodies are
 # added that are not used)
-def create_simulation_bodies( ) -> environment.SystemOfBodies:
-
+def create_simulation_bodies() -> environment.SystemOfBodies:
     """
     Creates the body objects required for the simulation, using the
     environment_setup.create_system_of_bodies for natural bodies,
@@ -525,12 +536,12 @@ def create_simulation_bodies( ) -> environment.SystemOfBodies:
 
     """
     spice.load_standard_kernels()
-    bodies_to_create = ['Earth', 'Mars', 'Venus', 'Sun', 'Moon', 'Jupiter', 'Saturn'] # Point-mass gravity by Venus,
+    bodies_to_create = ['Earth', 'Mars', 'Venus', 'Sun', 'Moon', 'Jupiter', 'Saturn']  # Point-mass gravity by Venus,
     # Earth, Moon, Mars, Jupiter, Saturn and Sun
     global_frame_origin = 'Sun'
     global_frame_orientation = 'ECLIPJ2000'
     body_settings = environment_setup.get_default_body_settings(
-        bodies_to_create, global_frame_origin,global_frame_orientation)  # Create default body settings, usually from
+        bodies_to_create, global_frame_origin, global_frame_orientation)  # Create default body settings, usually from
     # `spice`.
     # Create environment
     bodies = environment_setup.create_system_of_bodies(body_settings)  # Create system of selected celestial bodies
@@ -545,7 +556,7 @@ def create_simulation_bodies( ) -> environment.SystemOfBodies:
     reference_area_radiation = 20  # reference area 20 m2
     radiation_pressure_coefficient = 1.2  # spacecraft radiation pressure coefficient Cr=1.2,
     occulting_bodies_dict = dict()
-    occulting_bodies_dict["Sun"] = ["Venus"] # is this needed?
+    occulting_bodies_dict["Sun"] = ["Venus"]  # is this needed?
     vehicle_target_settings = environment_setup.radiation_pressure.cannonball_radiation_target(
         reference_area_radiation, radiation_pressure_coefficient, occulting_bodies_dict)
     environment_setup.add_radiation_pressure_target_model(
