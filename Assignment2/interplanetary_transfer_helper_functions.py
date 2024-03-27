@@ -491,7 +491,9 @@ def get_perturbed_propagator_settings(
     # )
 
     # Define required outputs
-    dependent_variables_to_save = [propagation_setup.dependent_variable.keplerian_state("Spacecraft", "Sun"), ]
+    dependent_variables_to_save = [propagation_setup.dependent_variable.keplerian_state("Spacecraft", "Sun"),
+                                   propagation_setup.dependent_variable.relative_position("Spacecraft", "Earth"),
+                                   propagation_setup.dependent_variable.altitude( "Spacecraft", "Venus" )]
 
     # Create propagation settings.
     # termination_settings = propagation_setup.propagator.time_termination(arrival_epoch) ALREADY DONE
