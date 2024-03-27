@@ -442,9 +442,27 @@ def get_perturbed_propagator_settings(
     Propagation settings of the perturbed trajectory.
     """
 
+    # CREATE ACCELERATIONS ####################################################
+    # Define bodies that are propagated, and their central bodies of propagation.
+    bodies_to_propagate = ['Spacecraft']
+    central_bodies = ['Sun']
 
     # Define accelerations acting on vehicle.
-    acceleration_settings_on_spacecraft = XXXX
+    acceleration_settings_on_spacecraft = dict(
+        Venus=[propagation_setup.acceleration.point_mass_gravity()],
+        Earth=[propagation_setup.acceleration.point_mass_gravity()],
+        Moon=[propagation_setup.acceleration.point_mass_gravity()],
+        Mars=[propagation_setup.acceleration.point_mass_gravity()],
+        Jupiter=[propagation_setup.acceleration.point_mass_gravity()],
+        Saturn=[propagation_setup.acceleration.point_mass_gravity()],
+        Sun=[propagation_setup.acceleration.point_mass_gravity(),
+             propagation_setup.acceleration.radiation_pressure()],
+    )
+
+    # Create global accelerations dictionary.
+    acceleration_settings = {'Spacecraft': acceleration_settings_on_spacecraft}
+
+
 
     # DO NOT MODIFY, and keep AFTER creation of acceleration_settings_on_spacecraft, but before
     # call to function create_acceleration_models
@@ -453,8 +471,37 @@ def get_perturbed_propagator_settings(
         acceleration_settings_on_spacecraft["Sun"].append(
             propagation_setup.acceleration.empirical(rsw_acceleration_magnitude))
 
+    # Create acceleration models.
+    acceleration_models = propagation_setup.create_acceleration_models(
+        create_simulation_bodies(), acceleration_settings, bodies_to_propagate, central_bodies)
+
+    # CREATE PROPAGATION SETTINGS #############################################
+    # Define initial state.
+    system_initial_state = spice.get_body_cartesian_state_at_epoch(
+        target_body_name='Spacecraft',
+        observer_body_name='Sun',
+        reference_frame_name='ECLIPJ2000',
+        aberration_corrections='NONE',
+        ephemeris_time=departure_epoch
+    )
+
+    # Define required outputs
+    dependent_variables_to_save = [propagation_setup.dependent_variable.keplerian_state("Spacecraft", "Sun"), ]
+
     # Create propagation settings.
-    propagator_settings = XXXX
+    termination_settings = propagation_setup.propagator.time_termination(arrival_epoch)
+
+    # Create propagation settings.
+    propagator_settings = propagation_setup.propagator.translational(
+        central_bodies,
+        acceleration_models,
+        bodies_to_propagate,
+        system_initial_state,
+        departure_epoch,
+        fixed_step_size,
+        termination_settings,
+        output_variables=dependent_variables_to_save
+    )
 
     return propagator_settings
 
@@ -478,16 +525,21 @@ def create_simulation_bodies( ) -> environment.SystemOfBodies:
 
     """
     spice.load_standard_kernels()
-    bodies_to_create = ['Earth', 'Mars', 'Venus', 'Sun', 'Moon', 'Jupiter', 'Saturn'] # Point-mass gravity by Venus, Earth, Moon, Mars, Jupiter, Saturn and Sun
+    bodies_to_create = ['Earth', 'Mars', 'Venus', 'Sun', 'Moon', 'Jupiter', 'Saturn'] # Point-mass gravity by Venus,
+    # Earth, Moon, Mars, Jupiter, Saturn and Sun
     global_frame_origin = 'Sun'
     global_frame_orientation = 'ECLIPJ2000'
     body_settings = environment_setup.get_default_body_settings(
-        bodies_to_create, global_frame_origin,global_frame_orientation)  # Create default body settings, usually from `spice`.
+        bodies_to_create, global_frame_origin,global_frame_orientation)  # Create default body settings, usually from
+    # `spice`.
     # Create environment
     bodies = environment_setup.create_system_of_bodies(body_settings)  # Create system of selected celestial bodies
-    # Create vehicle object # Use a reference area of 20 m2, a radiation pressure coefficient of 1.2, and a vehicle mass of 1000 kg.
+
+    # Create vehicle object # Use a reference area of 20 m2, a radiation pressure coefficient of 1.2, and a vehicle
+    # mass of 1000 kg.
     bodies.create_empty_body('Spacecraft')
     bodies.get_body("Spacecraft").mass = 1000
+
     # Create radiation pressure settings, and add to vehicle
     # Cannonball radiation pressure from the Sun, including shadowing by ?
     reference_area_radiation = 20  # reference area 20 m2
@@ -498,4 +550,5 @@ def create_simulation_bodies( ) -> environment.SystemOfBodies:
         reference_area_radiation, radiation_pressure_coefficient, occulting_bodies_dict)
     environment_setup.add_radiation_pressure_target_model(
         bodies, "Spacecraft", vehicle_target_settings)
+
     return bodies
