@@ -138,7 +138,9 @@ arc_length = (arrival_epoch-departure_epoch)/number_of_arcs
 time_storage = []
 r_diff_storage = []
 r_diff_storage_c = []
+r_diff_storage_3 = []
 iteration_counter_pairs = []
+iteration_counter_pairs_solonorma = []
 
 # Compute relevant parameters (dynamics, state transition matrix, Delta V) for each arc
 for arc_index in range(number_of_arcs):
@@ -299,8 +301,28 @@ for arc_index in range(number_of_arcs):
         error_partd = r_diff_3
         number_of_iterations += 1
 
-    iteration_counter_pairs.append([arc_index, number_of_iterations, dV])
-    # iteration_cazzo = result2array(iteration_counter_pairs)
+    # for plotting D
+    dependent_variables_3 = dynamics_simulator_3.dependent_variable_history
+    # Extract time and Kepler elements from dependent variables
+
+    time_3 = dependent_variables_3.keys()
+    # time_days = [t / constants.JULIAN_DAY - current_arc_initial_time / constants.JULIAN_DAY for t in time]
+    time_days_3 = [t / constants.JULIAN_DAY - departure_epoch / constants.JULIAN_DAY for t in time_3]
+    ### CALCULATE DELTA R
+    r_diff_3ALL = np.linalg.norm(numerical_cartesian_elements_3[:, 1:4] - lambert_cartesian_elements_3[:, 1:4], axis=1)
+
+    for r_diff_value_3, time_instant in zip(r_diff_3ALL, time_days_3):
+        # Adjust the time_instant with the time_offset
+        adjusted_time_3 = time_instant
+
+        # Append r_diff_value and adjusted_time as a tuple to r_diff_storage
+        r_diff_storage_3.append((r_diff_value_3, adjusted_time_3))
+
+    #### ARRAY COUNTING ITERATIONS AND DELTA V
+    iteration_counter_pairs.append([arc_index, number_of_iterations, dV, np.linalg.norm(dV)])
+    iteration_counter_pairs_solonorma.append([arc_index, number_of_iterations, np.linalg.norm(dV)])
+    iteration_cazzo = np.array(iteration_counter_pairs_solonorma)
+    total_deltaV_d = sum(iteration_cazzo[:,2])
 
 ###################à PLOTS PART A
 
@@ -321,15 +343,18 @@ for ax in fig.get_axes():
 plt.tight_layout()
 plt.show()
 
-######## PART C
+##########################
+#### PLOT 3C
+### PLOT LOG
+
 r_diff_values_c, adjusted_times = zip(*r_diff_storage_c)
 
 fig, (ax1) = plt.subplots(1, 1, figsize=(9, 9))
 # fig.suptitle('difference between numerical and lambert Cartesian elements
 # delta r
 ax1.plot(adjusted_times, r_diff_values_c)
-ax1.set_ylabel('$\Delta r$')
-ax1.set_title('with delta V corrections [m]')
+ax1.set_ylabel('$\Delta r$ [m]')
+ax1.set_title('Arcwise propagation with $\Delta V$ corrections')
 ax1.set_yscale('log')
 
 for ax in fig.get_axes():
@@ -339,13 +364,77 @@ for ax in fig.get_axes():
 plt.tight_layout()
 plt.show()
 
+##### PLOT 3C NON LOG
+
 fig, (ax1) = plt.subplots(1, 1, figsize=(9, 9))
 # fig.suptitle('difference between numerical and lambert Cartesian elements
 # delta r
 ax1.plot(adjusted_times, r_diff_values_c)
-ax1.set_ylabel('$\Delta r$')
-ax1.set_title('with delta V corrections [m]')
+ax1.set_ylabel('$\Delta r$ [m]')
+ax1.set_title('Arcwise propagation with $\Delta V$ corrections')
 # ax1.set_yscale('log')
+
+for ax in fig.get_axes():
+    ax.set_xlabel('Time [days]')
+    # ax.set_xlim([min(time_days), max(time_days)])
+    ax.grid()
+plt.tight_layout()
+plt.show()
+
+######### PLOT 3C SUBPLOT LOG AND NONLOG
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9, 6))
+fig.suptitle('Arcwise propagation with $\Delta V$ corrections$')
+# delta r
+ax1.plot(adjusted_times, r_diff_values_c)
+ax1.set_ylabel('$\Delta r$ [m]')
+# ax1.set_title('Arcwise propagation with $\Delta V$ corrections')
+# ax1.set_yscale('log')
+ax2.plot(adjusted_times, r_diff_values_c)
+ax2.set_ylabel('$\Delta r$ [m]')
+# ax2.set_title('Arcwise propagation with $\Delta V$ corrections$')
+ax2.set_yscale('log')
+
+for ax in fig.get_axes():
+    ax.set_xlabel('Time [days]')
+    # ax.set_xlim([min(time_days), max(time_days)])
+    ax.grid()
+plt.tight_layout()
+plt.show()
+
+##########################
+#### PLOT 3D
+### PLOT LOG
+r_diff_values_3, adjusted_times_3 = zip(*r_diff_storage_3)
+
+fig, (ax1) = plt.subplots(1, 1, figsize=(9, 9))
+# fig.suptitle('difference between numerical and lambert Cartesian elements
+# delta r
+ax1.plot(adjusted_times_3, r_diff_values_3)
+ax1.set_ylabel('$\Delta r$ [m]')
+ax1.set_title('Arcwise propagation with $\Delta V$ corrections, with multiple iterations until $\Delta R <1$')
+ax1.set_yscale('log')
+
+for ax in fig.get_axes():
+    ax.set_xlabel('Time [days]')
+    # ax.set_xlim([min(time_days), max(time_days)])
+    ax.grid()
+plt.tight_layout()
+plt.show()
+
+######### PLOT 3D SUBPLOT LOG AND NONLOG
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9, 6))
+fig.suptitle('Arcwise propagation with $\Delta V$ corrections, with multiple iterations until $\Delta R <1$')
+# delta r
+ax1.plot(adjusted_times_3, r_diff_values_3)
+ax1.set_ylabel('$\Delta r$ [m]')
+# ax1.set_title('Arcwise propagation with $\Delta V$ corrections')
+# ax1.set_yscale('log')
+ax2.plot(adjusted_times_3, r_diff_values_3)
+ax2.set_ylabel('$\Delta r$ [m]')
+# ax2.set_title('Arcwise propagation with $\Delta V$ corrections, with multiple iterations until $\Delta R <1$')
+ax2.set_yscale('log')
 
 for ax in fig.get_axes():
     ax.set_xlabel('Time [days]')
