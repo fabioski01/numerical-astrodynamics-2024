@@ -140,9 +140,10 @@ r_diff_storage = []
 r_diff_storage_c = []
 r_diff_storage_3 = []
 iteration_counter_pairs = []
-iteration_counter_pairs_solonorma = []
 numstate_arc_perdat = []
 numtime_arc_perdat = []
+state_arc_3d = []
+delta_v_d = []
 
 # Compute relevant parameters (dynamics, state transition matrix, Delta V) for each arc
 for arc_index in range(number_of_arcs):
@@ -328,10 +329,36 @@ for arc_index in range(number_of_arcs):
         r_diff_storage_3.append((r_diff_value_3, adjusted_time_3))
 
     #### ARRAY COUNTING ITERATIONS AND DELTA V
-    iteration_counter_pairs.append([arc_index, number_of_iterations, dV, np.linalg.norm(dV)])
-    iteration_counter_pairs_solonorma.append([arc_index, number_of_iterations, np.linalg.norm(dV)])
-    iteration_cazzo = np.array(iteration_counter_pairs_solonorma)
-    total_deltaV_d = sum(iteration_cazzo[:,2])
+    iteration_counter_pairs.append([arc_index, number_of_iterations])
+
+    # Extract data
+    numerical_state_3 = np.asarray(list(state_history_3.values()))
+    lambert_state_3 = np.asarray(list(lambert_history_3.values()))
+    time_arc_3 = np.asarray(list(state_history_3.keys()))
+    state_arc_3d.append(numerical_state_3)
+    delta_v_d.append(dV)
+
+## printing values for dat PART A
+np.set_printoptions(precision=8)
+print('arco 0 inizio CARTESIO' + str(numstate_arc_perdat[0][0]))
+print('arco 0 inizio TEMPO' + str(numtime_arc_perdat[0][0]))
+print('arco 0 fine CARTESIO' + str(numstate_arc_perdat[0][-1]))
+print('arco 0 fine TEMPO' + str(numtime_arc_perdat[0][-1]))
+print('arco 4 inizio CARTESIO' + str(numstate_arc_perdat[4][0]))
+print('arco 4 inizio TEMPO' + str(numtime_arc_perdat[4][0]))
+print('arco 4 fine CARTESIO' + str(numstate_arc_perdat[4][-1]))
+print('arco 4 fine TEMPO' + str(numtime_arc_perdat[4][-1]))
+
+# Compute actual delta V between arcs
+actual_dV = [np.linalg.norm(delta_v_d[0])]
+actual_error = [0]
+for i in range(len(state_arc_3d)-1):
+    prec = state_arc_3d[i]
+    succ = state_arc_3d[i+1]
+    actual_error.append(np.linalg.norm(prec[-1, 0:3] - succ[0, 0:3]))
+    actual_dV.append(np.linalg.norm(prec[-1, 3:6] - succ[0,3:6]))
+nuovo_deltaV_vero = np.array(actual_dV)
+nuovo_total_deltaV_vero = sum(actual_dV[:])
 
 ###################à PLOTS PART A
 
