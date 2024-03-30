@@ -23,12 +23,20 @@ from tudatpy.astro import two_body_dynamics
 from tudatpy.astro import element_conversion
 
 # Define departure/arrival epoch - in seconds since J2000 # 5943183	2	2132.212895	157.9635921
-departure_epoch = 2132.212895*86400  # departure time in days MULTIPLED BY 24*60*60
-time_of_flight = 157.9635921*86400  # flight time in days MULTIPLED BY 24*60*60
+departure_epoch = 2132.212895*constants.JULIAN_DAY  # departure time in days MULTIPLED BY 24*60*60
+time_of_flight = 157.9635921*constants.JULIAN_DAY  # flight time in days MULTIPLED BY 24*60*60
 arrival_epoch = departure_epoch + time_of_flight
 target_body = 'Venus'  # Venus is target body
 global_frame_orientation = 'ECLIPJ2000'
 fixed_step_size = 3600.0 # did not change this
+
+# # TEST INPUT NICOLO
+# departure_epoch = 1526.268138*constants.JULIAN_DAY  # departure time in days MULTIPLED BY 24*60*60
+# time_of_flight = 178.5872795*constants.JULIAN_DAY  # flight time in days MULTIPLED BY 24*60*60
+# arrival_epoch = departure_epoch + time_of_flight
+# target_body = 'Venus'  # Venus is target body
+# global_frame_orientation = 'ECLIPJ2000'
+# fixed_step_size = 3600.0 # did not change this
 
 
 ################ HELPER FUNCTIONS: DO NOT MODIFY ########################################
