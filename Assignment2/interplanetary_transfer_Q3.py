@@ -141,6 +141,8 @@ r_diff_storage_c = []
 r_diff_storage_3 = []
 iteration_counter_pairs = []
 iteration_counter_pairs_solonorma = []
+numstate_arc_perdat = []
+numtime_arc_perdat = []
 
 # Compute relevant parameters (dynamics, state transition matrix, Delta V) for each arc
 for arc_index in range(number_of_arcs):
@@ -155,7 +157,7 @@ for arc_index in range(number_of_arcs):
     ###########################################################################
 
     # Propagate dynamics on current arc (use propagate_trajectory function)
-    termination_settings_current = propagation_setup.propagator.time_termination(current_arc_final_time)
+    termination_settings_current = propagation_setup.propagator.time_termination(current_arc_final_time, terminate_exactly_on_final_condition=True)
     dynamics_simulator_current = propagate_trajectory(current_arc_initial_time, termination_settings_current, bodies,
                                                       lambert_arc_ephemeris, use_perturbations=True)
 
@@ -183,6 +185,13 @@ for arc_index in range(number_of_arcs):
         # Append r_diff_value and adjusted_time as a tuple to r_diff_storage
         r_diff_storage.append((r_diff_value, adjusted_time))
 
+    #### for the dat file
+    numerical_state_fordat = np.asarray(list(state_history.values()))
+    time_arc_fordat = np.asarray(list(state_history.keys()))
+
+    numstate_arc_perdat.append(numerical_state_fordat)
+    numtime_arc_perdat.append(time_arc_fordat)
+
     ###########################################################################
     # RUN CODE FOR QUESTION 3c ################################################
     ###########################################################################
@@ -190,7 +199,7 @@ for arc_index in range(number_of_arcs):
     # for the requested iterations
 
     # Solve for state transition matrix on current arc
-    termination_settings = propagation_setup.propagator.time_termination(current_arc_final_time)
+    termination_settings = propagation_setup.propagator.time_termination(current_arc_final_time, terminate_exactly_on_final_condition=True)
     variational_equations_solver = propagate_variational_equations(current_arc_initial_time,
                                                                    termination_settings, bodies,
                                                                    lambert_arc_ephemeris)
@@ -257,7 +266,7 @@ for arc_index in range(number_of_arcs):
         # Solve for state transition matrix on current arc
         correction = np.concatenate([[0.0, 0.0, 0.0], dV])
 
-        termination_settings = propagation_setup.propagator.time_termination(current_arc_final_time)
+        termination_settings = propagation_setup.propagator.time_termination(current_arc_final_time, terminate_exactly_on_final_condition=True)
         variational_equations_solver = propagate_variational_equations(current_arc_initial_time,
                                                                        termination_settings, bodies,
                                                                        lambert_arc_ephemeris, correction)
