@@ -30,8 +30,10 @@ bodies = create_simulation_bodies()
 # Create Lambert arc state model
 lambert_arc_ephemeris = get_lambert_problem_result(bodies, target_body, departure_epoch, arrival_epoch)
 
-##############################################################
-# to get SOI CONDITION
+###########################################################################
+# GETTING SOI CONDITIONS ##################################################
+###########################################################################
+
 # Create propagation settings and propagate dynamics
 termination_settings = propagation_setup.propagator.time_termination( arrival_epoch )
 dynamics_simulator = propagate_trajectory( departure_epoch, termination_settings, bodies, lambert_arc_ephemeris, use_perturbations = True)
@@ -46,95 +48,101 @@ lambert_cartesian_elements = result2array(lambert_history)
 dependent_variables = dynamics_simulator.dependent_variable_history
 time = dependent_variables.keys()
 time_days = [t / constants.JULIAN_DAY - departure_epoch / constants.JULIAN_DAY for t in time]
-############# FOR DEPARTURE FROM SOI OF EARTH
-mu_sun = bodies.get_body('Sun').gravitational_parameter
+
+###########################################################################
+# FOR DEPARTURE FROM SOI OF EARTH #########################################
+###########################################################################
+
+mu_gravitation_sun = bodies.get_body('Sun').gravitational_parameter
 lambert_arc_cartesian = result2array(lambert_history)
 
-earth_initial_kep = element_conversion.cartesian_to_keplerian(
+earth_kepler_initial = element_conversion.cartesian_to_keplerian(
     spice.get_body_cartesian_state_at_epoch(
         target_body_name="Earth",
         observer_body_name="Sun",
         reference_frame_name=global_frame_orientation,
         aberration_corrections="NONE",
-        ephemeris_time=departure_epoch), mu_sun)
+        ephemeris_time=departure_epoch), mu_gravitation_sun)
 
-a_earth = earth_initial_kep[0]
+a_earth = earth_kepler_initial[0]
 
-earth_soi = (a_earth *
+earth_radius_soi = (a_earth *
              (bodies.get_body('Earth').mass /
               bodies.get_body('Sun').mass)**0.4)
 
-# earth_eph = environment_setup.create_body_ephemeris(
-#     environment_setup.ephemeris.keplerian(
-#         earth_initial_kep, departure_epoch, mu_sun), 'Earth')
-# earth_cartesian = np.asarray([earth_eph.cartesian_state(t) for t in time])
-earth_cartesian = np.vstack([spice.get_body_cartesian_state_at_epoch(
+earth_statecartesian = np.vstack([spice.get_body_cartesian_state_at_epoch(
         target_body_name="Earth",
         observer_body_name="Sun",
         reference_frame_name=global_frame_orientation,
         aberration_corrections="NONE",
         ephemeris_time=t).reshape(1, 6) for t in time])
 
-# Looking for exit/enter SOI
-# Earth SOI
-dummy1 = np.linalg.norm(
-            earth_cartesian[0, 0:3] -
-            lambert_arc_cartesian[0, 1:4])
-flag_earth = -1
+index_soi_earth = -1
 for i in range(len(time)):
     if np.linalg.norm(
-            earth_cartesian[i, 0:3] -
-            lambert_arc_cartesian[i, 1:4]) > earth_soi:
-        flag_earth = i
+            earth_statecartesian[i, 0:3] -
+            lambert_arc_cartesian[i, 1:4]) > earth_radius_soi:
+        index_soi_earth = i
         break
-#delta_start = time[flag_earth] - time[0]
-dependent_variables_in_array = result2array(dependent_variables)
-departure_epoch = dependent_variables_in_array[flag_earth, 0]
 
-############# FOR ARRIVAL AT SOI OF VENUS
-venus_final_kep = element_conversion.cartesian_to_keplerian(
+dependent_variables_in_array = result2array(dependent_variables)
+# departure_epoch = dependent_variables_in_array[index_soi_earth, 0]
+
+###########################################################################
+# FOR ARRIVAL AT SOI OF VENUS #############################################
+###########################################################################
+
+venus_kepler_final = element_conversion.cartesian_to_keplerian(
     spice.get_body_cartesian_state_at_epoch(
         target_body_name=target_body,
         observer_body_name="Sun",
         reference_frame_name=global_frame_orientation,
         aberration_corrections="NONE",
-        ephemeris_time=arrival_epoch), mu_sun)
+        ephemeris_time=arrival_epoch), mu_gravitation_sun)
 
-a_venus = venus_final_kep[0]
+a_venus = venus_kepler_final[0]
 
-venus_soi = (a_venus *
+venus_radius_soi = (a_venus *
              (bodies.get_body('Venus').mass /
               bodies.get_body('Sun').mass)**0.4)
 
-venus_cartesian = np.vstack([spice.get_body_cartesian_state_at_epoch(
+venus_statecartesian = np.vstack([spice.get_body_cartesian_state_at_epoch(
         target_body_name=target_body,
         observer_body_name="Sun",
         reference_frame_name=global_frame_orientation,
         aberration_corrections="NONE",
         ephemeris_time=t).reshape(1, 6) for t in time])
 
-# Venus SOI
-flag_venus = -1
+index_soi_venus = -1
 distance_at_arrival = np.linalg.norm(
-            venus_cartesian[-1, 0:3] -
+            venus_statecartesian[-1, 0:3] -
             lambert_arc_cartesian[-1, 1:4])
-if distance_at_arrival > venus_soi:
+if distance_at_arrival > venus_radius_soi:
     delta_end = 0
 else:
     for i in range(len(time)):
         if np.linalg.norm(
-                venus_cartesian[-(i+1), 0:3] -
-                lambert_arc_cartesian[-(i+1), 1:4]) > venus_soi:
-            flag_venus = -(i+2)
+                venus_statecartesian[-(i+1), 0:3] -
+                lambert_arc_cartesian[-(i+1), 1:4]) > venus_radius_soi:
+            index_soi_venus = -(i+1)
             break
-    # delta_end = time[flag_venus] - time[-1]
-arrival_epoch = dependent_variables_in_array[flag_venus, 0]
 
-##############################################################
+# arrival_epoch = dependent_variables_in_array[index_soi_venus, 0]
+
+# Set start and end times of full trajectory
+departure_epoch_with_buffer = dependent_variables_in_array[index_soi_earth, 0]
+arrival_epoch_with_buffer = dependent_variables_in_array[index_soi_venus, 0]
+
+departure_epoch = departure_epoch_with_buffer
+arrival_epoch = arrival_epoch_with_buffer
+
+###########################################################################
+# Setting up the for loop  ################################################
+###########################################################################
 # Compute number of arcs and arc length
 number_of_arcs = 10
 arc_length = (arrival_epoch-departure_epoch)/number_of_arcs
-
+# Creating lists for later appending data
 time_storage = []
 r_diff_storage = []
 r_diff_storage_c = []
@@ -145,6 +153,9 @@ numtime_arc_perdat = []
 state_arc_3d = []
 delta_v_d = []
 
+###########################################################################
+# MULTI-ARC PROPAGATION ###################################################
+###########################################################################
 # Compute relevant parameters (dynamics, state transition matrix, Delta V) for each arc
 for arc_index in range(number_of_arcs):
 
@@ -158,7 +169,7 @@ for arc_index in range(number_of_arcs):
     ###########################################################################
 
     # Propagate dynamics on current arc (use propagate_trajectory function)
-    termination_settings_current = propagation_setup.propagator.time_termination(current_arc_final_time, terminate_exactly_on_final_condition=True)
+    termination_settings_current = propagation_setup.propagator.time_termination(current_arc_final_time, True)
     dynamics_simulator_current = propagate_trajectory(current_arc_initial_time, termination_settings_current, bodies,
                                                       lambert_arc_ephemeris, use_perturbations=True)
 
@@ -200,7 +211,7 @@ for arc_index in range(number_of_arcs):
     # for the requested iterations
 
     # Solve for state transition matrix on current arc
-    termination_settings = propagation_setup.propagator.time_termination(current_arc_final_time, terminate_exactly_on_final_condition=True)
+    termination_settings = propagation_setup.propagator.time_termination(current_arc_final_time, True)
     variational_equations_solver = propagate_variational_equations(current_arc_initial_time,
                                                                    termination_settings, bodies,
                                                                    lambert_arc_ephemeris)
@@ -267,7 +278,8 @@ for arc_index in range(number_of_arcs):
         # Solve for state transition matrix on current arc
         correction = np.concatenate([[0.0, 0.0, 0.0], dV])
 
-        termination_settings = propagation_setup.propagator.time_termination(current_arc_final_time, terminate_exactly_on_final_condition=True)
+        termination_settings = propagation_setup.propagator.time_termination(current_arc_final_time,
+                                                                             terminate_exactly_on_final_condition=True)
         variational_equations_solver = propagate_variational_equations(current_arc_initial_time,
                                                                        termination_settings, bodies,
                                                                        lambert_arc_ephemeris, correction)
@@ -331,36 +343,43 @@ for arc_index in range(number_of_arcs):
     #### ARRAY COUNTING ITERATIONS AND DELTA V
     iteration_counter_pairs.append([arc_index, number_of_iterations])
 
-    # Extract data
+    # Extract data FOR PART D
     numerical_state_3 = np.asarray(list(state_history_3.values()))
     lambert_state_3 = np.asarray(list(lambert_history_3.values()))
     time_arc_3 = np.asarray(list(state_history_3.keys()))
     state_arc_3d.append(numerical_state_3)
     delta_v_d.append(dV)
 
-## printing values for dat PART A
-np.set_printoptions(precision=8)
-print('arco 0 inizio CARTESIO' + str(numstate_arc_perdat[0][0]))
-print('arco 0 inizio TEMPO' + str(numtime_arc_perdat[0][0]))
-print('arco 0 fine CARTESIO' + str(numstate_arc_perdat[0][-1]))
-print('arco 0 fine TEMPO' + str(numtime_arc_perdat[0][-1]))
-print('arco 4 inizio CARTESIO' + str(numstate_arc_perdat[4][0]))
-print('arco 4 inizio TEMPO' + str(numtime_arc_perdat[4][0]))
-print('arco 4 fine CARTESIO' + str(numstate_arc_perdat[4][-1]))
-print('arco 4 fine TEMPO' + str(numtime_arc_perdat[4][-1]))
+###########################################################################
+# Printing values for .dat file ###########################################
+###########################################################################
+np.set_printoptions(precision=10)
+print(numtime_arc_perdat[0][0], numstate_arc_perdat[0][0]) # arc 0 initial
+# print(numtime_arc_perdat[0][0])
+print(numtime_arc_perdat[0][-1], numstate_arc_perdat[0][-1]) # arc 0 final
+# print(numtime_arc_perdat[0][-1])
+print(numtime_arc_perdat[4][0], numstate_arc_perdat[4][0]) # arc 4 initial
+# print(numtime_arc_perdat[4][0])
+print(numtime_arc_perdat[4][-1], numstate_arc_perdat[4][-1]) # arc 4 final
+# print(numtime_arc_perdat[4][-1])
 
-# Compute actual delta V between arcs
+###########################################################################
+# Compute actual delta V with correction for part e #######################
+###########################################################################
 actual_dV = [np.linalg.norm(delta_v_d[0])]
 actual_error = [0]
-for i in range(len(state_arc_3d)-1):
+for i in range(len(state_arc_3d) - 1):
     prec = state_arc_3d[i]
-    succ = state_arc_3d[i+1]
+    succ = state_arc_3d[i + 1]
     actual_error.append(np.linalg.norm(prec[-1, 0:3] - succ[0, 0:3]))
-    actual_dV.append(np.linalg.norm(prec[-1, 3:6] - succ[0,3:6]))
+    actual_dV.append(np.linalg.norm(prec[-1, 3:6] - succ[0, 3:6]))
 nuovo_deltaV_vero = np.array(actual_dV)
 nuovo_total_deltaV_vero = sum(actual_dV[:])
+print(nuovo_deltaV_vero)
 
-###################à PLOTS PART A
+###########################################################################
+# PLOTS PART A ############################################################
+###########################################################################
 
 r_diff_values, adjusted_times = zip(*r_diff_storage)
 
@@ -368,8 +387,8 @@ fig, (ax1) = plt.subplots(1, 1, figsize=(9, 9))
 # fig.suptitle('difference between numerical and lambert Cartesian elements
 # delta r
 ax1.plot(adjusted_times, r_diff_values)
-ax1.set_ylabel('$\Delta r$')
-ax1.set_title('Without correction[m]')
+ax1.set_ylabel('$\Delta r $ [m]')
+ax1.set_title('Arcwise propagation without $\Delta V$ corrections')
 ax1.set_yscale('log')
 
 for ax in fig.get_axes():
@@ -379,48 +398,34 @@ for ax in fig.get_axes():
 plt.tight_layout()
 plt.show()
 
-##########################
-#### PLOT 3C
-### PLOT LOG
-
+###########################################################################
+# PLOTS PART C ############################################################
+###########################################################################
+##### PLOT 3C LOG
 r_diff_values_c, adjusted_times = zip(*r_diff_storage_c)
 
-fig, (ax1) = plt.subplots(1, 1, figsize=(9, 9))
-# fig.suptitle('difference between numerical and lambert Cartesian elements
-# delta r
-ax1.plot(adjusted_times, r_diff_values_c)
+fig, ax1 = plt.subplots(1, 1, figsize=(9, 9))
+# Define the segment length and generate colors
+segment_length = len(state_history_3.keys())  # Number of points after which color should change
+# colors = plt.cm.jet(np.linspace(0, 1, len(r_diff_values_3) // segment_length + 1))
+colors = ['blue', 'brown', 'green', 'red', 'cyan', 'magenta', 'yellow', 'black', 'orange', 'purple', ]
+# Plot each segment with a different color and dashed linestyle
+for i in range(0, len(r_diff_values_c), segment_length):
+    end = min(i + segment_length, len(r_diff_values_c))
+    ax1.plot(adjusted_times[i:end], r_diff_values_c[i:end], color=colors[i // segment_length], linestyle='-.')
 ax1.set_ylabel('$\Delta r$ [m]')
 ax1.set_title('Arcwise propagation with $\Delta V$ corrections')
 ax1.set_yscale('log')
 
 for ax in fig.get_axes():
     ax.set_xlabel('Time [days]')
-    # ax.set_xlim([min(time_days), max(time_days)])
-    ax.grid()
-plt.tight_layout()
-plt.show()
-
-##### PLOT 3C NON LOG
-
-fig, (ax1) = plt.subplots(1, 1, figsize=(9, 9))
-# fig.suptitle('difference between numerical and lambert Cartesian elements
-# delta r
-ax1.plot(adjusted_times, r_diff_values_c)
-ax1.set_ylabel('$\Delta r$ [m]')
-ax1.set_title('Arcwise propagation with $\Delta V$ corrections')
-# ax1.set_yscale('log')
-
-for ax in fig.get_axes():
-    ax.set_xlabel('Time [days]')
-    # ax.set_xlim([min(time_days), max(time_days)])
     ax.grid()
 plt.tight_layout()
 plt.show()
 
 ######### PLOT 3C SUBPLOT LOG AND NONLOG
-
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9, 6))
-fig.suptitle('Arcwise propagation with $\Delta V$ corrections$')
+fig.suptitle('Arcwise propagation with $\Delta V$ corrections')
 # delta r
 ax1.plot(adjusted_times, r_diff_values_c)
 ax1.set_ylabel('$\Delta r$ [m]')
@@ -438,22 +443,27 @@ for ax in fig.get_axes():
 plt.tight_layout()
 plt.show()
 
-##########################
-#### PLOT 3D
-### PLOT LOG
+###########################################################################
+# PLOTS PART D ############################################################
+###########################################################################
+##### PLOT 3D LOG
 r_diff_values_3, adjusted_times_3 = zip(*r_diff_storage_3)
 
-fig, (ax1) = plt.subplots(1, 1, figsize=(9, 9))
-# fig.suptitle('difference between numerical and lambert Cartesian elements
-# delta r
-ax1.plot(adjusted_times_3, r_diff_values_3)
+fig, ax1 = plt.subplots(1, 1, figsize=(9, 9))
+# Define the segment length and generate colors
+segment_length = len(state_history_3.keys())  # Number of points after which color should change
+# colors = plt.cm.jet(np.linspace(0, 1, len(r_diff_values_3) // segment_length + 1))
+colors = ['blue', 'brown', 'green', 'red', 'cyan', 'magenta', 'yellow', 'black', 'orange', 'purple', ]
+# Plot each segment with a different color and dashed linestyle
+for i in range(0, len(r_diff_values_3), segment_length):
+    end = min(i + segment_length, len(r_diff_values_3))
+    ax1.plot(adjusted_times_3[i:end], r_diff_values_3[i:end], color=colors[i // segment_length], linestyle='-.')
 ax1.set_ylabel('$\Delta r$ [m]')
-ax1.set_title('Arcwise propagation with $\Delta V$ corrections, with multiple iterations until $\Delta R <1$')
+ax1.set_title('Arcwise propagation with $\Delta V$ corrections, with multiple iterations until $\Delta r <1$')
 ax1.set_yscale('log')
 
 for ax in fig.get_axes():
     ax.set_xlabel('Time [days]')
-    # ax.set_xlim([min(time_days), max(time_days)])
     ax.grid()
 plt.tight_layout()
 plt.show()
@@ -461,13 +471,13 @@ plt.show()
 ######### PLOT 3D SUBPLOT LOG AND NONLOG
 
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9, 6))
-fig.suptitle('Arcwise propagation with $\Delta V$ corrections, with multiple iterations until $\Delta R <1$')
+fig.suptitle('Arcwise propagation with $\Delta V$ corrections, with multiple iterations until $\Delta r <1$')
 # delta r
 ax1.plot(adjusted_times_3, r_diff_values_3)
 ax1.set_ylabel('$\Delta r$ [m]')
 # ax1.set_title('Arcwise propagation with $\Delta V$ corrections')
 # ax1.set_yscale('log')
-ax2.plot(adjusted_times_3, r_diff_values_3)
+ax2.plot(adjusted_times_3, r_diff_values_3, linestyle='-.')
 ax2.set_ylabel('$\Delta r$ [m]')
 # ax2.set_title('Arcwise propagation with $\Delta V$ corrections, with multiple iterations until $\Delta R <1$')
 ax2.set_yscale('log')
