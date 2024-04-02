@@ -31,6 +31,109 @@ bodies = create_simulation_bodies()
 lambert_arc_ephemeris = get_lambert_problem_result(bodies, target_body, departure_epoch, arrival_epoch)
 
 ###########################################################################
+# GETTING SOI CONDITIONS ##################################################
+###########################################################################
+
+# Create propagation settings and propagate dynamics
+termination_settings = propagation_setup.propagator.time_termination( arrival_epoch )
+dynamics_simulator = propagate_trajectory( departure_epoch, termination_settings, bodies, lambert_arc_ephemeris, use_perturbations = True)
+# Extract state history from dynamics simulator
+state_history = dynamics_simulator.state_history
+# Evaluate the Lambert arc model at each of the epochs in the state_history
+lambert_history = get_lambert_arc_history( lambert_arc_ephemeris, state_history)
+
+numerical_cartesian_elements = result2array(state_history)
+lambert_cartesian_elements = result2array(lambert_history)
+
+dependent_variables = dynamics_simulator.dependent_variable_history
+time = dependent_variables.keys()
+time_days = [t / constants.JULIAN_DAY - departure_epoch / constants.JULIAN_DAY for t in time]
+
+###########################################################################
+# FOR DEPARTURE FROM SOI OF EARTH #########################################
+###########################################################################
+
+mu_gravitation_sun = bodies.get_body('Sun').gravitational_parameter
+lambert_arc_cartesian = result2array(lambert_history)
+
+earth_kepler_initial = element_conversion.cartesian_to_keplerian(
+    spice.get_body_cartesian_state_at_epoch(
+        target_body_name="Earth",
+        observer_body_name="Sun",
+        reference_frame_name=global_frame_orientation,
+        aberration_corrections="NONE",
+        ephemeris_time=departure_epoch), mu_gravitation_sun)
+
+a_earth = earth_kepler_initial[0]
+
+earth_radius_soi = (a_earth *
+             (bodies.get_body('Earth').mass /
+              bodies.get_body('Sun').mass)**0.4)
+
+earth_statecartesian = np.vstack([spice.get_body_cartesian_state_at_epoch(
+        target_body_name="Earth",
+        observer_body_name="Sun",
+        reference_frame_name=global_frame_orientation,
+        aberration_corrections="NONE",
+        ephemeris_time=t).reshape(1, 6) for t in time])
+
+index_soi_earth = -1
+for i in range(len(time)):
+    if np.linalg.norm(
+            earth_statecartesian[i, 0:3] -
+            lambert_arc_cartesian[i, 1:4]) > earth_radius_soi:
+        index_soi_earth = i
+        break
+
+dependent_variables_in_array = result2array(dependent_variables)
+# departure_epoch = dependent_variables_in_array[index_soi_earth, 0]
+
+###########################################################################
+# FOR ARRIVAL AT SOI OF VENUS #############################################
+###########################################################################
+
+venus_kepler_final = element_conversion.cartesian_to_keplerian(
+    spice.get_body_cartesian_state_at_epoch(
+        target_body_name=target_body,
+        observer_body_name="Sun",
+        reference_frame_name=global_frame_orientation,
+        aberration_corrections="NONE",
+        ephemeris_time=arrival_epoch), mu_gravitation_sun)
+
+a_venus = venus_kepler_final[0]
+
+venus_radius_soi = (a_venus *
+             (bodies.get_body('Venus').mass /
+              bodies.get_body('Sun').mass)**0.4)
+
+venus_statecartesian = np.vstack([spice.get_body_cartesian_state_at_epoch(
+        target_body_name=target_body,
+        observer_body_name="Sun",
+        reference_frame_name=global_frame_orientation,
+        aberration_corrections="NONE",
+        ephemeris_time=t).reshape(1, 6) for t in time])
+
+index_soi_venus = -1
+distance_at_arrival = np.linalg.norm(
+            venus_statecartesian[-1, 0:3] -
+            lambert_arc_cartesian[-1, 1:4])
+if distance_at_arrival > venus_radius_soi:
+    delta_end = 0
+else:
+    for i in range(len(time)):
+        if np.linalg.norm(
+                venus_statecartesian[-(i+1), 0:3] -
+                lambert_arc_cartesian[-(i+1), 1:4]) > venus_radius_soi:
+            index_soi_venus = -(i+1)
+            break
+
+# arrival_epoch = dependent_variables_in_array[index_soi_venus, 0]
+
+# Set start and end times of full trajectory
+time_start = dependent_variables_in_array[index_soi_earth, 0]
+time_end = dependent_variables_in_array[index_soi_venus, 0]
+
+###########################################################################
 # ALGORITHM ###############################################################
 ###########################################################################
 # Set arc length
