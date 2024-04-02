@@ -420,7 +420,7 @@ def get_unperturbed_propagator_settings(
         output_variables=dependent_variables_to_save
     )  # swapped system_initial_state, departure_epoch, fixed_step_size, termination_settings
 
-    propagator_settings.print_settings.print_initial_and_final_conditions = True
+    propagator_settings.print_settings.print_initial_and_final_conditions = False
 
     return propagator_settings
 
@@ -524,7 +524,7 @@ def get_perturbed_propagator_settings(
         output_variables=dependent_variables_to_save
     )  # swapped system_initial_state, departure_epoch, fixed_step_size, termination_settings
 
-    propagator_settings.print_settings.print_initial_and_final_conditions = True
+    propagator_settings.print_settings.print_initial_and_final_conditions = False
 
     return propagator_settings
 
