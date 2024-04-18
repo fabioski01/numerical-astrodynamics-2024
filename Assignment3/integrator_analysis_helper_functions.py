@@ -408,7 +408,7 @@ def get_perturbed_accelerations(
         acceleration_settings_on_spacecraft = dict(
             Ganymede=[propagation_setup.acceleration.spherical_harmonic_gravity(2,2),
               propagation_setup.acceleration.aerodynamic()], # Aerodynamic only for GCO500
-            Jupiter=[propagation_setup.acceleration.spherical_harmonic_gravity(6,0)()],
+            Jupiter=[propagation_setup.acceleration.spherical_harmonic_gravity(6,0)],
             Io=[propagation_setup.acceleration.point_mass_gravity()],
             Europa=[propagation_setup.acceleration.point_mass_gravity()],
             Saturn=[propagation_setup.acceleration.point_mass_gravity()],
@@ -429,7 +429,7 @@ def get_perturbed_accelerations(
         # Define accelerations acting on vehicle.
         acceleration_settings_on_spacecraft = dict(
             Callisto=[propagation_setup.acceleration.spherical_harmonic_gravity(2,2)],
-            Jupiter=[propagation_setup.acceleration.spherical_harmonic_gravity(6,0)()],
+            Jupiter=[propagation_setup.acceleration.spherical_harmonic_gravity(6,0)],
             Io=[propagation_setup.acceleration.point_mass_gravity()],
             Europa=[propagation_setup.acceleration.point_mass_gravity()],
             Saturn=[propagation_setup.acceleration.point_mass_gravity()],
