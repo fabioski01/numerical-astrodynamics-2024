@@ -11,6 +11,8 @@ http://tudat.tudelft.nl/LICENSE.
 
 import os
 from integrator_analysis_helper_functions import *
+import matplotlib.pyplot as plt
+import numpy as np
 
 current_directory = os.getcwd( )
 
@@ -22,17 +24,20 @@ spice.load_kernel( current_directory + "/juice_mat_crema_5_1_150lb_v01.bsp" );
 bodies = create_bodies( )
 
 # Define list of step size for integrator to take
-step_sizes = ...
+step_sizes = [16, 32, 64, 128, 256, 512] # Generate numerical solutions with Δt = 16, 32, 64, ..., 512 seconds
 
+# Setup for norm of differences plots
+fig_diff, axes_diff = plt.subplots(nrows=1, ncols=2, figsize=(12, 7))
+fig_diff.suptitle(r'$\epsilon_r(t;\Delta t) \approx r(t;\Delta t) - r(t;\Delta t/2)$')
 # Iterate over phases
-for current_phase in range( len(central_bodies_per_phase )):
-    
+for current_phase in range(len(central_bodies_per_phase)):
+
     # Create initial state and time
-    current_phase_start_time = initial_times_per_phase[ current_phase ]
-    current_phase_end_time = current_phase_start_time + propagation_times_per_phase[ current_phase ]
+    current_phase_start_time = initial_times_per_phase[current_phase]
+    current_phase_end_time = current_phase_start_time + propagation_times_per_phase[current_phase]
 
     # Define current centra
-    current_central_body = central_bodies_per_phase[ current_phase ]
+    current_central_body = central_bodies_per_phase[current_phase]
 
     # Retrieve JUICE initial state
     initial_state = spice.get_body_cartesian_state_at_epoch(
@@ -42,29 +47,80 @@ for current_phase in range( len(central_bodies_per_phase )):
         aberration_corrections="NONE",
         ephemeris_time=current_phase_start_time
     )
-    
+
     # Retrieve acceleration settings without perturbations
-    acceleration_models = get_perturbed_accelerations( current_central_body, bodies)
+    acceleration_models = get_perturbed_accelerations(current_central_body, bodies)
 
     # Save propagation results for each time step into a list, for analysis after all propagations are done
     propagation_results_per_step_size = list()
 
+    # for plotting
+    ax_diff = axes_diff[current_phase]
+    ax_diff.set_title(current_central_body)
+    # Previous values placeholder for the first three elements
+    previous_state = None
+
     # Iterate over step size
     for step_size in step_sizes:
-        
+
         # Define integrator settings
         integrator_settings = get_fixed_step_size_integrator_settings(current_phase_start_time, step_size)
 
         # Define propagator settings
-        propagator_settings = ...
+        termination_settings = propagation_setup.propagator.time_termination(current_phase_end_time)
+        bodies_to_propagate = ['JUICE']
+        propagator_settings = propagation_setup.propagator.translational(
+            [str(current_central_body)],
+            acceleration_models,
+            bodies_to_propagate,
+            initial_state,
+            current_phase_start_time,
+            integrator_settings,
+            termination_settings,
+            # output_variables=dependent_variables_to_save
+        )  # swapped system_initial_state, departure_epoch, fixed_step_size, termination_settings
 
         # Propagate dynamics
-        dynamics_simulator = ...
+        dynamics_simulator = numerical_simulation.create_dynamics_simulator(
+            bodies, propagator_settings)
         state_history = dynamics_simulator.state_history
-        propagation_results_per_step_size.append( state_history )
+        propagation_results_per_step_size.append(state_history)
 
         # Write results to files
-        file_output_identifier = "Q1_step_size_" + str(step_size) + "_phase_index" + str(current_phase)
-        write_propagation_results_and_analytical_difference_to_file( 
-            dynamics_simulator, file_output_identifier, bodies.get_body( current_central_body ).gravitational_parameter)
-        
+        file_output_identifier = "Q2_step_size_" + str(step_size) + "_phase_index" + str(current_phase)
+        write_propagation_results_and_analytical_difference_to_file(
+            dynamics_simulator, file_output_identifier, bodies.get_body(current_central_body).gravitational_parameter)
+
+        # to plot
+        # Initialize the difference_r array properly
+        # Note: The shape needs to be a tuple; added dtype for clarity
+        difference_r = np.empty((len(state_history), 3), dtype=float)
+
+        if previous_state is not None:
+            # Use the intersection of keys to minimize the number of comparisons
+            common_keys = set(state_history.keys()).intersection(previous_state.keys())
+
+            for idx, key in enumerate(common_keys):
+                # Calculate the difference of the first three values
+                difference = np.array(state_history[key][:3]) - np.array(previous_state[key][:3])
+
+                # Store this difference in the corresponding row of difference_r
+                difference_r[idx] = difference
+
+            norm_differences = np.linalg.norm(difference_r, axis=1)  # Calculate norm row-wise
+
+            time = list(state_history.keys())
+            time_hours = [t / 3600.0 - current_phase_start_time / 3600.0 for t in time]
+            ax_diff.plot(time_hours, norm_differences, label=f'{step_size}', linestyle='--')
+
+        # Update previous_state at the end of the current iteration
+        previous_state = state_history.copy()  # Use copy to avoid reference issues
+
+    ax_diff.set_ylim(bottom=1e-9)
+    ax_diff.legend(title="Step Sizes [s]")
+    ax_diff.set_xlabel('Time [hr]')
+    ax_diff.set_ylabel(r'$\|\|\epsilon_r(t; \Delta t)\|\|$ [m]')
+    ax_diff.grid(True)
+    ax_diff.set_yscale('log')
+
+plt.show()
