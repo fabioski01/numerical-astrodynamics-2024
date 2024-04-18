@@ -357,7 +357,7 @@ def get_unperturbed_accelerations(
     if central_body == 'Ganymede':
         # Define bodies that are propagated, and their central bodies of propagation.
         bodies_to_propagate = ['JUICE']
-        central_bodies = central_body
+        central_bodies = ['Ganymede']
 
         acceleration_settings_on_vehicle = dict(Ganymede=[propagation_setup.acceleration.point_mass_gravity()])
 
@@ -370,7 +370,7 @@ def get_unperturbed_accelerations(
     elif central_body == 'Callisto':
         # Define bodies that are propagated, and their central bodies of propagation.
         bodies_to_propagate = ['JUICE']
-        central_bodies = central_body
+        central_bodies = ['Callisto']
 
         acceleration_settings_on_vehicle = dict(Callisto=[propagation_setup.acceleration.point_mass_gravity()])
 
@@ -402,7 +402,7 @@ def get_perturbed_accelerations(
     """
     if central_body == 'Ganymede': # GCO500
         bodies_to_propagate = ['JUICE']
-        central_bodies = central_body
+        central_bodies = ['Ganymede']
 
         # Define accelerations acting on vehicle.
         acceleration_settings_on_spacecraft = dict(
@@ -424,7 +424,7 @@ def get_perturbed_accelerations(
 
     if central_body == 'Callisto': # flyby
         bodies_to_propagate = ['JUICE']
-        central_bodies = central_body
+        central_bodies = ['Callisto']
 
         # Define accelerations acting on vehicle.
         acceleration_settings_on_spacecraft = dict(
