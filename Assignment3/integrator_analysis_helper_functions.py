@@ -21,13 +21,14 @@ from tudatpy.numerical_simulation import environment
 from tudatpy.astro import two_body_dynamics
 from tudatpy.astro import element_conversion
 
+# input 5943183, 1054788309.80615
 # Define departure/arrival epoch - in seconds since J2000
-flyby_initial_time = 1031724449.62585
+flyby_initial_time = 1054788309.80615
 
-# student number: 1244779 --> 1244ABC
-A = 7
-B = 7
-C = 9
+# student number: 5943183 --> 5943ABC
+A = 1
+B = 8
+C = 3
 orbit_initial_time = 35.4 * constants.JULIAN_YEAR + A * 7.0 * constants.JULIAN_DAY + B * constants.JULIAN_DAY + C * constants.JULIAN_DAY / 24.0
 
 output_directory = "./SimulationOutput/"
@@ -353,10 +354,34 @@ def get_unperturbed_accelerations(
     ------
     Acceleration models for the perturbed trajectory.
     """
+    if central_body == 'Ganymede':
+        # Define bodies that are propagated, and their central bodies of propagation.
+        bodies_to_propagate = ['JUICE']
+        central_bodies = central_body
 
+        acceleration_settings_on_vehicle = dict(Ganymede=[propagation_setup.acceleration.point_mass_gravity()])
+
+        # Create global accelerations dictionary.
+        acceleration_settings = {'JUICE': acceleration_settings_on_vehicle}
+
+        # Create acceleration models.
+        acceleration_models = propagation_setup.create_acceleration_models(
+            bodies, acceleration_settings, bodies_to_propagate, central_bodies)
+    elif central_body == 'Callisto':
+        # Define bodies that are propagated, and their central bodies of propagation.
+        bodies_to_propagate = ['JUICE']
+        central_bodies = central_body
+
+        acceleration_settings_on_vehicle = dict(Callisto=[propagation_setup.acceleration.point_mass_gravity()])
+
+        # Create global accelerations dictionary.
+        acceleration_settings = {'JUICE': acceleration_settings_on_vehicle}
+
+        # Create acceleration models.
+        acceleration_models = propagation_setup.create_acceleration_models(
+            bodies, acceleration_settings, bodies_to_propagate, central_bodies)
     # Create acceleration models.
-    acceleration_models = ...
-
+    #acceleration_models = ...
     return acceleration_models
 
 def get_perturbed_accelerations(
@@ -375,8 +400,50 @@ def get_perturbed_accelerations(
     ------
     Acceleration models for the perturbed trajectory.
     """
+    if central_body == 'Ganymede': # GCO500
+        bodies_to_propagate = ['JUICE']
+        central_bodies = central_body
+
+        # Define accelerations acting on vehicle.
+        acceleration_settings_on_spacecraft = dict(
+            Ganymede=[propagation_setup.acceleration.spherical_harmonic_gravity(2,2),
+              propagation_setup.acceleration.aerodynamic()], # Aerodynamic only for GCO500
+            Jupiter=[propagation_setup.acceleration.spherical_harmonic_gravity(6,0)()],
+            Io=[propagation_setup.acceleration.point_mass_gravity()],
+            Europa=[propagation_setup.acceleration.point_mass_gravity()],
+            Saturn=[propagation_setup.acceleration.point_mass_gravity()],
+            Callisto=[propagation_setup.acceleration.point_mass_gravity()],
+            Sun=[propagation_setup.acceleration.point_mass_gravity(),
+                 propagation_setup.acceleration.radiation_pressure()],
+        )
+        # Create global accelerations dictionary.
+        acceleration_settings = {'JUICE': acceleration_settings_on_spacecraft}
+        # Create acceleration models.
+        acceleration_models = propagation_setup.create_acceleration_models(
+            bodies, acceleration_settings, bodies_to_propagate, central_bodies)
+
+    if central_body == 'Callisto': # flyby
+        bodies_to_propagate = ['JUICE']
+        central_bodies = central_body
+
+        # Define accelerations acting on vehicle.
+        acceleration_settings_on_spacecraft = dict(
+            Callisto=[propagation_setup.acceleration.spherical_harmonic_gravity(2,2)],
+            Jupiter=[propagation_setup.acceleration.spherical_harmonic_gravity(6,0)()],
+            Io=[propagation_setup.acceleration.point_mass_gravity()],
+            Europa=[propagation_setup.acceleration.point_mass_gravity()],
+            Saturn=[propagation_setup.acceleration.point_mass_gravity()],
+            Ganymede=[propagation_setup.acceleration.point_mass_gravity()],
+            Sun=[propagation_setup.acceleration.point_mass_gravity(),
+                 propagation_setup.acceleration.radiation_pressure()],
+        )
+        # Create global accelerations dictionary.
+        acceleration_settings = {'JUICE': acceleration_settings_on_spacecraft}
+        # Create acceleration models.
+        acceleration_models = propagation_setup.create_acceleration_models(
+            bodies, acceleration_settings, bodies_to_propagate, central_bodies)
 
     # Create acceleration models.
-    acceleration_models = ...
+    # acceleration_models = ...
 
     return acceleration_models
