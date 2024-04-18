@@ -99,13 +99,13 @@ for current_phase in range(len(central_bodies_per_phase)):  # first Callisto fly
 
         # to plot
         time = keplerian_solution_difference.keys()
-        time_days = [t / 3600.0 - current_phase_start_time / 3600.0 for t in time]
+        time_hours = [t / 3600.0 - current_phase_start_time / 3600.0 for t in time]
         error_norm = [np.linalg.norm(v[:3]) for v in keplerian_solution_difference.values()]
 
         max_norm = max(error_norm)
         max_norm_per_step_size.append(max_norm)
 
-        ax.plot(time_days, error_norm, label=f'{step_size}')
+        ax.plot(time_hours, error_norm, label=f'{step_size}')
         ax.set_yscale('log')
     ax.legend(title="Step Sizes [s]")
     ax.set_xlabel('Time [hr]')
