@@ -127,7 +127,6 @@ for current_phase in range(len(central_bodies_per_phase)):
         # Update previous_state at the end of the current iteration
         previous_state = state_history.copy()  # Use copy to avoid reference issues
 
-    ax_diff.set_ylim(bottom=1e-9)
     ax_diff.legend(title="Step Sizes [s]")
     ax_diff.set_xlabel('Time [hr]')
     ax_diff.set_ylabel(r'$\|\|\epsilon_r(t; \Delta t)\|\|$ [m]')
