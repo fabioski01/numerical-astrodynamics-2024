@@ -91,27 +91,38 @@ for current_phase in range(len(central_bodies_per_phase)):
         write_propagation_results_and_analytical_difference_to_file(
             dynamics_simulator, file_output_identifier, bodies.get_body(current_central_body).gravitational_parameter)
 
-        # to plot
-        # Initialize the difference_r array properly
-        # Note: The shape needs to be a tuple; added dtype for clarity
-        difference_r = np.empty((len(state_history), 3), dtype=float)
-
         if previous_state is not None:
-            # Use the intersection of keys to minimize the number of comparisons
-            common_keys = set(state_history.keys()).intersection(previous_state.keys())
+            # Extract all values into a list of arrays
+            values_list_curr = list(state_history.values())
+            values_list_prev = list(previous_state.values())
 
-            for idx, key in enumerate(common_keys):
-                # Calculate the difference of the first three values
-                difference = np.array(state_history[key][:3]) - np.array(previous_state[key][:3])
+            # Combine arrays into a single numpy array
+            curr_values = np.stack(values_list_curr, axis=0)
+            prev_values = np.stack(values_list_prev, axis=0)
 
-                # Store this difference in the corresponding row of difference_r
-                difference_r[idx] = difference
-
-            norm_differences = np.linalg.norm(difference_r, axis=1)  # Calculate norm row-wise
+            # Slice to take every second element from prev_values
+            sliced_prev_values = prev_values[::2, :]
 
             time = list(state_history.keys())
             time_hours = [t / 3600.0 - current_phase_start_time / 3600.0 for t in time]
-            ax_diff.plot(time_hours, norm_differences, label=f'{step_size}', linestyle='--')
+
+            # Check and adjust shapes to match the smaller one
+            if sliced_prev_values.shape[0] < curr_values.shape[0]:
+                # If sliced previous values array is smaller, truncate current values array
+                curr_values = curr_values[:sliced_prev_values.shape[0], :]
+                time_hours = time_hours[:len(sliced_prev_values)]
+            elif sliced_prev_values.shape[0] > curr_values.shape[0]:
+                # If sliced previous values array is larger, truncate it
+                sliced_prev_values = sliced_prev_values[:curr_values.shape[0], :]
+
+            # Now calculate differences
+            difference_x = curr_values[:, 0] - sliced_prev_values[:, 0]
+            difference_y = curr_values[:, 1] - sliced_prev_values[:, 1]
+            difference_z = curr_values[:, 2] - sliced_prev_values[:, 2]
+
+            difference_norm = np.linalg.norm(np.stack((difference_x, difference_y, difference_z)), axis=0)
+
+            ax_diff.plot(time_hours, difference_norm, label=f'{step_size}', linestyle='--')
 
         # Update previous_state at the end of the current iteration
         previous_state = state_history.copy()  # Use copy to avoid reference issues
