@@ -39,7 +39,7 @@ ref_dt_list = [dt_flyby, dt_GCO500]
 
 # Setup for norm of differences plots
 fig_diff, axes_diff = plt.subplots(nrows=1, ncols=2, figsize=(12, 7))
-fig_diff.suptitle(r'$\epsilon_r(t;\Delta t) \approx r(t;\Delta t) - \bar r(t)$')
+# fig_diff.suptitle(r'$\epsilon_r(t;\Delta t) \approx r(t;\Delta t) - \bar r(t)$')
 
 # Iterate over the mission phases
 for current_phase in range(len(central_bodies_per_phase)):
@@ -195,7 +195,7 @@ def extractDat(name):
 
 # Setup for plots
 fig_diff, axes_diff = plt.subplots(nrows=1, ncols=2, figsize=(12, 7))
-fig_diff.suptitle(r'$\Delta t (t)$')
+# fig_diff.suptitle(r'$\Delta t (t)$')
 
 # Flyby Callisto
 
