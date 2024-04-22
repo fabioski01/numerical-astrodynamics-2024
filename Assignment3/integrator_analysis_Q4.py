@@ -16,6 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from tudatpy.util import result2array
 import tudatpy.kernel.astro.element_conversion
+from matplotlib.offsetbox import AnnotationBbox, TextArea
 
 def dat_to_array(name):
     with open(name, 'r') as file:
@@ -394,6 +395,9 @@ for current_phase in range(len(central_bodies_per_phase)):
     ax_diff = axes_diff[current_phase]
     ax_diff.set_title(current_central_body)
 
+    # Add horizontal line at y = 10^0 (which is 1) (position accuracy requirement of 1 meters)
+    ax_diff.axhline(y=1, color='r', linestyle='--')
+
     # Fixed step size loop
     rk_order_fixed = [4, 6, 8]
     for i in range(len(rk_order_fixed)):
@@ -420,7 +424,9 @@ for current_phase in range(len(central_bodies_per_phase)):
     # Variable step size loop
     rkf_order_variable = [45, 56, 78]
     for i in range(len(rkf_order_variable)):
-        for ii in range(len(integration_tolerances)):
+        for ii in range(
+                len(integration_tolerances)):  # integration_tolerances = [1.0E-14, 1.0E-12, 1.0E-10, 1.0E-8, 1.0E-6]
+
             # Define output file name
             file_output_identifier = ('SimulationOutput/Q4_tolerance_index_'
                                       + str(ii) + "_phase_index" +
@@ -455,11 +461,12 @@ plt.show()
 ### PART Ci ##################################
 ##############################################
 
-# Integrator choice for orbit phase: Fixed Step RFK78 (or Variable Step RFK78?)
-# Integrator choice for flyby phase: Variable Step RFK78\\
+# Integrator choice for orbit phase: Fixed Step RFK7(8) - RK(8)
+# Integrator choice for flyby phase: Variable Step RFK78
 # Create figure and axes for subplots
 fig_diff, axes_diff = plt.subplots(nrows=1, ncols=2, figsize=(12, 7))
-fig_diff.suptitle('Maximum integration error in the position vs. number of function evaluations for the chosen integrators')
+fig_diff.suptitle(
+    'Maximum integration error in the position vs. number of function evaluations for the chosen integrators')
 
 for current_phase in range(len(central_bodies_per_phase)):
     ref_dt = ref_dt_list[current_phase]
@@ -473,15 +480,22 @@ for current_phase in range(len(central_bodies_per_phase)):
     ax_diff = axes_diff[current_phase]
     ax_diff.set_title(current_central_body)
 
-    if current_central_body == 'Callisto':  # Assuming Earth plot wants RK78
-        order_variable = 78  # Specific order for RK78
-    elif current_central_body == 'Ganymede':  # Assuming Mars plot wants RKF8
-        order_fixed = 8  # Specific order for RKF8
+    ax_diff.axhline(y=1, color='r', linestyle='--')
+
+    if current_central_body == 'Callisto':  # Callisto flyby with variable RKF78
+        order_variable = 56  # Specific order variable [45, 56, 78]
+        specific_list = integration_tolerances
+    elif current_central_body == 'Ganymede':  # Ganymede GCO500 with fixed RKF78 (RK8)
+        order_fixed = 8  # Specific order for fixed [4,6,8]
+        specific_list = step_sizes
 
     # Fixed step size - only plot RKF8 on Ganymede plot
-    if current_central_body == 'Ganymede':
-        for ii in range(len(step_sizes)):
-            file_output_identifier = (f'SimulationOutput/Q4_step_size_index_{ii}_phase_index{current_phase}_rk{order_fixed}_benchmark_difference.dat')
+    if current_central_body == 'Ganymede':  # Specific order for fixed [4,6,8] ([45, 56, 78] is later)
+        # last_label_y = {}  # Dictionary to store the last y position per step size
+        for ii, step_size in enumerate(step_sizes):
+            # for ii, step_or_tol in enumerate(specific_list):
+            file_output_identifier = (
+                f'SimulationOutput/Q4_step_size_index_{ii}_phase_index{current_phase}_rk{order_fixed}_benchmark_difference.dat')
             data = dat_to_array(file_output_identifier)
             time = data[:, 0]
             lower_time_limit = time[0] + 3 * ref_dt
@@ -489,20 +503,32 @@ for current_phase in range(len(central_bodies_per_phase)):
             data_accepted = data[(data[:, 0] > lower_time_limit) & (data[:, 0] < upper_time_limit)]
             error = np.linalg.norm(data_accepted[:, 1:4], axis=1)
             max_error[2, ii] = np.max(error)  # Index 2 is arbitrary here for storage
-        ax_diff.plot(fun_eval_number[2], max_error[2], label=f'Fixed Step RK{order_fixed}', linestyle='dotted', marker='x')
+
+        ax_diff.plot(fun_eval_number[2], max_error[2], label=f'Fixed Step RK{order_fixed}', linestyle='dotted',
+                     marker='x')
+        # # Annotate using AnnotationBbox to avoid overlap
+        # for x_val, y_val in zip(fun_eval_number[2], max_error[2]):
+        #     if step_size not in last_label_y or abs(last_label_y[step_size] - y_val) >= 10:  # Check if enough vertical space exists
+        #         text_box = TextArea(f'{step_size}')
+        #         ab = AnnotationBbox(text_box, (x_val, y_val), xybox=(0, 10), xycoords='data',
+        #                             boxcoords="offset points", box_alignment=(0.5, -1), arrowprops=dict(arrowstyle="->"))
+        #         ax_diff.add_artist(ab)
+        #         last_label_y[step_size] = y_val  # Update last label position
 
     # Variable step size - only plot RK78 on Callisto plot
-    if current_central_body == 'Callisto':
+    if current_central_body == 'Callisto':  # [45, 56, 78]
         for ii in range(len(integration_tolerances)):
-            file_output_identifier = (f'SimulationOutput/Q4_tolerance_index_{ii}_phase_index{current_phase}_rkf{order_variable}_benchmark_difference.dat')
+            file_output_identifier = (
+                f'SimulationOutput/Q4_tolerance_index_{ii}_phase_index{current_phase}_rkf{order_variable}_benchmark_difference.dat')
             data = dat_to_array(file_output_identifier)
             time = data[:, 0]
             lower_time_limit = time[0] + 3 * ref_dt
             upper_time_limit = time[-1] - 3 * ref_dt
             data_accepted = data[(data[:, 0] > lower_time_limit) & (data[:, 0] < upper_time_limit)]
             error = np.linalg.norm(data_accepted[:, 1:4], axis=1)
-            max_error[5, ii] = np.max(error)  # Index 5 is arbitrary here for storage
-        ax_diff.plot(fun_eval_number[5], max_error[5], label=f'Variable Step RKF{order_variable}', linestyle='--', marker='o')
+            max_error[4, ii] = np.max(error)  # Index 5 is arbitrary here for storage
+        ax_diff.plot(fun_eval_number[4], max_error[4], label=f'Variable Step RKF{order_variable}', linestyle='--',
+                     marker='o')
 
     ax_diff.legend(title="Integrator Type")
     ax_diff.set_xlabel('Number of Function Evaluations')
@@ -535,36 +561,40 @@ for current_phase in range(len(central_bodies_per_phase)):
     ax_diff = axes_diff[current_phase]
     ax_diff.set_title(current_central_body)
 
+    ax_diff.axhline(y=1, color='r', linestyle='--')
+
     if current_central_body == 'Callisto':  # Callisto flyby with variable RKF78
-        order_variable = 78  # Specific order for RKF78
+        order_variable = 56  # Specific order variable [45, 56, 78]
     elif current_central_body == 'Ganymede':  # Ganymede GCO500 with fixed RKF78 (RK8)
-        order_fixed = 8  # Specific order for RK8
+        order_fixed = 8  # Specific order for fixed [4,6,8]
 
     # Fixed step size - only plot RKF8 on Ganymede plot
     if current_central_body == 'Ganymede':
-        for ii in range(len(step_sizes)):
-            file_output_identifier = (f'SimulationOutput/Q4_step_size_index_{ii}_phase_index{current_phase}_rk{order_fixed}_benchmark_difference.dat')
-            data = dat_to_array(file_output_identifier)
-            time = data[:, 0]
-            lower_time_limit = time[0] + 3 * ref_dt
-            upper_time_limit = time[-1] - 3 * ref_dt
-            data_accepted = data[(data[:, 0] > lower_time_limit) & (data[:, 0] < upper_time_limit)]
-            error = np.linalg.norm(data_accepted[:, 1:4], axis=1)
-            max_error[2, ii] = np.max(error)  # Index 2 is arbitrary here for storage
-        ax_diff.plot((data_accepted[:,0] - data_accepted[0,0])/3600, error, label=f'Fixed Step RK{order_fixed}', linestyle='dotted', marker='x')
+        # for ii in range(len(step_sizes)): # step_sizes = [16, 32, 64, 128, 256, 512]
+        ii = 4
+        file_output_identifier = (f'SimulationOutput/Q4_step_size_index_{ii}_phase_index{current_phase}_rk{order_fixed}_benchmark_difference.dat')
+        data = dat_to_array(file_output_identifier)
+        time = data[:, 0]
+        lower_time_limit = time[0] + 3 * ref_dt
+        upper_time_limit = time[-1] - 3 * ref_dt
+        data_accepted = data[(data[:, 0] > lower_time_limit) & (data[:, 0] < upper_time_limit)]
+        error = np.linalg.norm(data_accepted[:, 1:4], axis=1)
+        # max_error[2, ii] = np.max(error)  # Index 2 is arbitrary here for storage
+        ax_diff.plot((data_accepted[:,0] - data_accepted[0,0])/3600, error, label=f'Fixed Step RK{order_fixed}, Step Size={step_sizes[ii]}s', linestyle='dotted', marker='x', markersize=3)
 
-    # Variable step size - only plot RK78 on Callisto plot
-    if current_central_body == 'Callisto':
-        for ii in range(len(integration_tolerances)):
-            file_output_identifier = (f'SimulationOutput/Q4_tolerance_index_{ii}_phase_index{current_phase}_rkf{order_variable}_benchmark_difference.dat')
-            data = dat_to_array(file_output_identifier)
-            time = data[:, 0]
-            lower_time_limit = time[0] + 3 * ref_dt
-            upper_time_limit = time[-1] - 3 * ref_dt
-            data_accepted = data[(data[:, 0] > lower_time_limit) & (data[:, 0] < upper_time_limit)]
-            error = np.linalg.norm(data_accepted[:, 1:4], axis=1)
-            max_error[5, ii] = np.max(error)  # Index 5 is arbitrary here for storage
-        ax_diff.plot((data_accepted[:,0] - data_accepted[0,0])/3600, error, label=f'Variable Step RKF{order_variable}', linestyle='--', marker='o')
+    # Variable step size - only plot RK56 on Callisto plot
+    if current_central_body == 'Callisto': # [45, 56, 78]
+        # for ii in range(len(integration_tolerances)): # integration_tolerances = [1.0E-14, 1.0E-12, 1.0E-10, 1.0E-8, 1.0E-6]
+        ii = 2
+        file_output_identifier = (f'SimulationOutput/Q4_tolerance_index_{ii}_phase_index{current_phase}_rkf{order_variable}_benchmark_difference.dat')
+        data = dat_to_array(file_output_identifier)
+        time = data[:, 0]
+        lower_time_limit = time[0] + 3 * ref_dt
+        upper_time_limit = time[-1] - 3 * ref_dt
+        data_accepted = data[(data[:, 0] > lower_time_limit) & (data[:, 0] < upper_time_limit)]
+        error = np.linalg.norm(data_accepted[:, 1:4], axis=1)
+        # max_error[5, ii] = np.max(error)  # Index 5 is arbitrary here for storage
+        ax_diff.plot((data_accepted[:,0] - data_accepted[0,0])/3600, error, label=f'Variable Step RKF{order_variable}, Tolerance={integration_tolerances[ii]}', linestyle='--', marker='o')
 
     ax_diff.legend(title="Integrator Type")
     ax_diff.set_xlabel('Time [hr]')
