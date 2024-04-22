@@ -375,7 +375,9 @@ for current_phase in range(len(central_bodies_per_phase)):
     np.savetxt('SimulationOutput/Q4_fun_eval_phase_index' +
                str(current_phase) + '.dat', number_function_evaluations)
 
-# Plotting part A
+##############################################
+### PART A ###################################
+##############################################
 fig_diff, axes_diff = plt.subplots(nrows=1, ncols=2, figsize=(12, 7))
 fig_diff.suptitle(r'Maximum integration error in the position vs. number of function evaluations')
 
@@ -412,7 +414,7 @@ for current_phase in range(len(central_bodies_per_phase)):
             error = np.linalg.norm(data_accepted[:, 1:4], axis=1)
             max_error[i, ii] = np.max(error)
 
-        ax_diff.plot(fun_eval_number[i], max_error[i], label=f'Fixed S. RKF{rk_order_fixed[i]}', linestyle='dotted',
+        ax_diff.plot(fun_eval_number[i], max_error[i], label=f'Fixed S. RK{rk_order_fixed[i]}', linestyle='dotted',
                      marker='x')
 
     # Variable step size loop
@@ -446,5 +448,129 @@ for current_phase in range(len(central_bodies_per_phase)):
     ax_diff.grid(True)
     ax_diff.set_yscale('log')
     ax_diff.set_xscale('log')
+
+plt.show()
+
+##############################################
+### PART Ci ##################################
+##############################################
+
+# Integrator choice for orbit phase: Fixed Step RFK78 (or Variable Step RFK78?)
+# Integrator choice for flyby phase: Variable Step RFK78\\
+# Create figure and axes for subplots
+fig_diff, axes_diff = plt.subplots(nrows=1, ncols=2, figsize=(12, 7))
+fig_diff.suptitle('Maximum integration error in the position vs. number of function evaluations for the chosen integrators')
+
+for current_phase in range(len(central_bodies_per_phase)):
+    ref_dt = ref_dt_list[current_phase]
+    fun_eval_number = np.loadtxt(f'SimulationOutput/Q4_fun_eval_phase_index{current_phase}.dat')
+    max_error = np.zeros((6, len(step_sizes)))
+
+    # Define central body of propagation
+    current_central_body = central_bodies_per_phase[current_phase]
+
+    # Select the appropriate axis for plotting
+    ax_diff = axes_diff[current_phase]
+    ax_diff.set_title(current_central_body)
+
+    if current_central_body == 'Callisto':  # Assuming Earth plot wants RK78
+        order_variable = 78  # Specific order for RK78
+    elif current_central_body == 'Ganymede':  # Assuming Mars plot wants RKF8
+        order_fixed = 8  # Specific order for RKF8
+
+    # Fixed step size - only plot RKF8 on Ganymede plot
+    if current_central_body == 'Ganymede':
+        for ii in range(len(step_sizes)):
+            file_output_identifier = (f'SimulationOutput/Q4_step_size_index_{ii}_phase_index{current_phase}_rk{order_fixed}_benchmark_difference.dat')
+            data = dat_to_array(file_output_identifier)
+            time = data[:, 0]
+            lower_time_limit = time[0] + 3 * ref_dt
+            upper_time_limit = time[-1] - 3 * ref_dt
+            data_accepted = data[(data[:, 0] > lower_time_limit) & (data[:, 0] < upper_time_limit)]
+            error = np.linalg.norm(data_accepted[:, 1:4], axis=1)
+            max_error[2, ii] = np.max(error)  # Index 2 is arbitrary here for storage
+        ax_diff.plot(fun_eval_number[2], max_error[2], label=f'Fixed Step RK{order_fixed}', linestyle='dotted', marker='x')
+
+    # Variable step size - only plot RK78 on Callisto plot
+    if current_central_body == 'Callisto':
+        for ii in range(len(integration_tolerances)):
+            file_output_identifier = (f'SimulationOutput/Q4_tolerance_index_{ii}_phase_index{current_phase}_rkf{order_variable}_benchmark_difference.dat')
+            data = dat_to_array(file_output_identifier)
+            time = data[:, 0]
+            lower_time_limit = time[0] + 3 * ref_dt
+            upper_time_limit = time[-1] - 3 * ref_dt
+            data_accepted = data[(data[:, 0] > lower_time_limit) & (data[:, 0] < upper_time_limit)]
+            error = np.linalg.norm(data_accepted[:, 1:4], axis=1)
+            max_error[5, ii] = np.max(error)  # Index 5 is arbitrary here for storage
+        ax_diff.plot(fun_eval_number[5], max_error[5], label=f'Variable Step RKF{order_variable}', linestyle='--', marker='o')
+
+    ax_diff.legend(title="Integrator Type")
+    ax_diff.set_xlabel('Number of Function Evaluations')
+    ax_diff.set_ylabel('Maximum Error [m]')
+    ax_diff.grid(True)
+    ax_diff.set_yscale('log')
+    ax_diff.set_xscale('log')
+
+plt.show()
+
+##############################################
+### PART Cii #################################
+##############################################
+
+# Integrator choice for orbit phase: Fixed Step RKF7(8)-RK8 (or Variable Step RKF78?)
+# Integrator choice for flyby phase: Variable Step RKF78\\
+# Create figure and axes for subplots
+fig_diff, axes_diff = plt.subplots(nrows=1, ncols=2, figsize=(12, 7))
+fig_diff.suptitle('Integration error in the position vs. time for the chosen integrators')
+
+for current_phase in range(len(central_bodies_per_phase)):
+    ref_dt = ref_dt_list[current_phase]
+    fun_eval_number = np.loadtxt(f'SimulationOutput/Q4_fun_eval_phase_index{current_phase}.dat')
+    max_error = np.zeros((6, len(step_sizes)))
+
+    # Define central body of propagation
+    current_central_body = central_bodies_per_phase[current_phase]
+
+    # Select the appropriate axis for plotting
+    ax_diff = axes_diff[current_phase]
+    ax_diff.set_title(current_central_body)
+
+    if current_central_body == 'Callisto':  # Callisto flyby with variable RKF78
+        order_variable = 78  # Specific order for RKF78
+    elif current_central_body == 'Ganymede':  # Ganymede GCO500 with fixed RKF78 (RK8)
+        order_fixed = 8  # Specific order for RK8
+
+    # Fixed step size - only plot RKF8 on Ganymede plot
+    if current_central_body == 'Ganymede':
+        for ii in range(len(step_sizes)):
+            file_output_identifier = (f'SimulationOutput/Q4_step_size_index_{ii}_phase_index{current_phase}_rk{order_fixed}_benchmark_difference.dat')
+            data = dat_to_array(file_output_identifier)
+            time = data[:, 0]
+            lower_time_limit = time[0] + 3 * ref_dt
+            upper_time_limit = time[-1] - 3 * ref_dt
+            data_accepted = data[(data[:, 0] > lower_time_limit) & (data[:, 0] < upper_time_limit)]
+            error = np.linalg.norm(data_accepted[:, 1:4], axis=1)
+            max_error[2, ii] = np.max(error)  # Index 2 is arbitrary here for storage
+        ax_diff.plot((data_accepted[:,0] - data_accepted[0,0])/3600, error, label=f'Fixed Step RK{order_fixed}', linestyle='dotted', marker='x')
+
+    # Variable step size - only plot RK78 on Callisto plot
+    if current_central_body == 'Callisto':
+        for ii in range(len(integration_tolerances)):
+            file_output_identifier = (f'SimulationOutput/Q4_tolerance_index_{ii}_phase_index{current_phase}_rkf{order_variable}_benchmark_difference.dat')
+            data = dat_to_array(file_output_identifier)
+            time = data[:, 0]
+            lower_time_limit = time[0] + 3 * ref_dt
+            upper_time_limit = time[-1] - 3 * ref_dt
+            data_accepted = data[(data[:, 0] > lower_time_limit) & (data[:, 0] < upper_time_limit)]
+            error = np.linalg.norm(data_accepted[:, 1:4], axis=1)
+            max_error[5, ii] = np.max(error)  # Index 5 is arbitrary here for storage
+        ax_diff.plot((data_accepted[:,0] - data_accepted[0,0])/3600, error, label=f'Variable Step RKF{order_variable}', linestyle='--', marker='o')
+
+    ax_diff.legend(title="Integrator Type")
+    ax_diff.set_xlabel('Time [hr]')
+    ax_diff.set_ylabel('Error [m]')
+    ax_diff.grid(True)
+    ax_diff.set_yscale('log')
+    # ax_diff.set_xscale('log')
 
 plt.show()
