@@ -468,6 +468,10 @@ fig_diff, axes_diff = plt.subplots(nrows=1, ncols=2, figsize=(12, 7))
 fig_diff.suptitle(
     'Maximum integration error in the position vs. number of function evaluations for the chosen integrators')
 
+plot_ganym_funcnumb = []
+plot_ganym_maxerr = []
+plot_calli_funcnumb = []
+plot_calli_maxerr = []
 for current_phase in range(len(central_bodies_per_phase)):
     ref_dt = ref_dt_list[current_phase]
     fun_eval_number = np.loadtxt(f'SimulationOutput/Q4_fun_eval_phase_index{current_phase}.dat')
@@ -491,8 +495,7 @@ for current_phase in range(len(central_bodies_per_phase)):
 
     # Fixed step size - only plot RKF8 on Ganymede plot
     if current_central_body == 'Ganymede':  # Specific order for fixed [4,6,8] ([45, 56, 78] is later)
-        # last_label_y = {}  # Dictionary to store the last y position per step size
-        for ii, step_size in enumerate(step_sizes):
+        for ii, step_size in enumerate(step_sizes):  # step_sizes = [16, 32, 64, 128, 256, 512]
             # for ii, step_or_tol in enumerate(specific_list):
             file_output_identifier = (
                 f'SimulationOutput/Q4_step_size_index_{ii}_phase_index{current_phase}_rk{order_fixed}_benchmark_difference.dat')
@@ -504,20 +507,15 @@ for current_phase in range(len(central_bodies_per_phase)):
             error = np.linalg.norm(data_accepted[:, 1:4], axis=1)
             max_error[2, ii] = np.max(error)  # Index 2 is arbitrary here for storage
 
+        plot_ganym_funcnumb.append(fun_eval_number[2])
+        plot_ganym_maxerr.append(max_error[2])
         ax_diff.plot(fun_eval_number[2], max_error[2], label=f'Fixed Step RK{order_fixed}', linestyle='dotted',
-                     marker='x')
-        # # Annotate using AnnotationBbox to avoid overlap
-        # for x_val, y_val in zip(fun_eval_number[2], max_error[2]):
-        #     if step_size not in last_label_y or abs(last_label_y[step_size] - y_val) >= 10:  # Check if enough vertical space exists
-        #         text_box = TextArea(f'{step_size}')
-        #         ab = AnnotationBbox(text_box, (x_val, y_val), xybox=(0, 10), xycoords='data',
-        #                             boxcoords="offset points", box_alignment=(0.5, -1), arrowprops=dict(arrowstyle="->"))
-        #         ax_diff.add_artist(ab)
-        #         last_label_y[step_size] = y_val  # Update last label position
+                     marker='o')
 
     # Variable step size - only plot RK78 on Callisto plot
     if current_central_body == 'Callisto':  # [45, 56, 78]
-        for ii in range(len(integration_tolerances)):
+        for ii in range(
+                len(integration_tolerances)):  # integration_tolerances = [1.0E-14, 1.0E-12, 1.0E-10, 1.0E-8, 1.0E-6]
             file_output_identifier = (
                 f'SimulationOutput/Q4_tolerance_index_{ii}_phase_index{current_phase}_rkf{order_variable}_benchmark_difference.dat')
             data = dat_to_array(file_output_identifier)
@@ -527,6 +525,8 @@ for current_phase in range(len(central_bodies_per_phase)):
             data_accepted = data[(data[:, 0] > lower_time_limit) & (data[:, 0] < upper_time_limit)]
             error = np.linalg.norm(data_accepted[:, 1:4], axis=1)
             max_error[4, ii] = np.max(error)  # Index 5 is arbitrary here for storage
+        plot_calli_funcnumb.append(fun_eval_number[4])
+        plot_calli_maxerr.append(max_error[4])
         ax_diff.plot(fun_eval_number[4], max_error[4], label=f'Variable Step RKF{order_variable}', linestyle='--',
                      marker='o')
 
@@ -537,6 +537,66 @@ for current_phase in range(len(central_bodies_per_phase)):
     ax_diff.set_yscale('log')
     ax_diff.set_xscale('log')
 
+plt.show()
+
+
+##############################################
+### PART CiV2 ################################
+##############################################
+
+from matplotlib.lines import Line2D
+
+list_of_ganym_func = plot_ganym_funcnumb[0].tolist()
+list_of_ganym_maxerr = plot_ganym_maxerr[0].tolist()
+list_of_calli_func = plot_calli_funcnumb[0].tolist()
+list_of_calli_maxerr = plot_calli_maxerr[0].tolist()
+# Labels for the data points
+calli_labels = integration_tolerances  # integration_tolerances = [1.0E-14, 1.0E-12, 1.0E-10, 1.0E-8, 1.0E-6]
+ganym_labels = step_sizes  # List of size 6  # step_sizes = [16, 32, 64, 128, 256, 512]
+
+# Different markers for each data point:
+calli_markers = ['o', 's', '^', 'D', 'p']
+ganym_markers = ['o', 's', '^', 'D', 'p', '*']
+
+# Create subplots
+fig_chosenint, axs = plt.subplots(nrows=1, ncols=2, figsize=(12, 7))
+fig_chosenint.suptitle(
+    'Maximum integration error in the position vs. number of function evaluations for the chosen integrators')
+# Add title both subplots
+axs[0].set_title('Callisto flyby')
+axs[1].set_title('Ganymede GCO500')
+
+# axs[0].legend(title="Tolerances")
+# axs[1].legend(title="Step Size")
+# Plot Calli data with a line and markers
+axs[0].plot(list_of_calli_func, list_of_calli_maxerr, '-k')  # Label for line
+for x, y, label, marker in zip(list_of_calli_func, list_of_calli_maxerr, calli_labels, calli_markers):
+    axs[0].plot(x, y, marker=marker, linestyle='-', label=label)  # Label for each marker
+
+# Plot Ganym data with a line and markers
+axs[1].plot(list_of_ganym_func, list_of_ganym_maxerr, '-k')  # Label for line
+for x, y, label, marker in zip(list_of_ganym_func, list_of_ganym_maxerr, ganym_labels, ganym_markers):
+    axs[1].plot(x, y, marker=marker, linestyle='-', label=label)  # Label for each marker
+
+# Set properties for each subplot
+for ax in (axs[0], axs[1]):
+    ax.set_xlabel('Number of Function Evaluations')
+    ax.set_ylabel('Maximum Error [m]')
+    ax.grid(True)
+    ax.set_yscale('log')
+    ax.set_xscale('log')
+    ax.axhline(y=1, color='r', linestyle='--')
+    # Custom legends for each plot
+    if ax == axs[0]:
+        legend_line = ax.legend(handles=[Line2D([0], [0], color='black', label='Variable Step RKF5(6)')],
+                                loc='lower left')
+        legend_markers = ax.legend(title="Tolerances [-]", loc='upper right')
+    else:
+        legend_line = ax.legend(handles=[Line2D([0], [0], color='black', label='Fixed Step RK8')], loc='lower left')
+        legend_markers = ax.legend(title="Step Sizes [s]", loc='upper right')
+
+    # Add the line legend back after adding the markers legend
+    ax.add_artist(legend_line)
 plt.show()
 
 ##############################################
