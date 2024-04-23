@@ -31,20 +31,22 @@ central_bodies = [central_body]
 current_phase_start_time = initial_times_per_phase[current_phase]
 acceleration_models = get_unperturbed_accelerations(central_body, bodies)
 
-norm_K_rkf = np.zeros(20)
-norm_K_euler = np.zeros(20)
-delta_K_rkf = np.zeros(20)
-norm_K_rkf_theory = np.zeros(20)
-norm_K_euler_theory = np.zeros(20)
-delta_K_euler = np.zeros(20)
+# Initializing empty arrays
+norm_K_RKF = np.zeros(20)
+norm_K_RKF_theory = np.zeros(20)
+difference_RKF = np.zeros(20)
 
-step_per_run = 600.0
+norm_K_Euler = np.zeros(20)
+norm_K_Euler_theory = np.zeros(20)
+difference_Euler = np.zeros(20)
+
+step_multiplier = 600.0
 
 # Perform 20 individual steps
 for i in range(20):
 
     # Compute initial time of current step
-    current_start_time = current_phase_start_time + i * step_per_run
+    current_start_time = current_phase_start_time + i * step_multiplier
 
     # Compute initial state of current step
     initial_state = spice.get_body_cartesian_state_at_epoch(
@@ -56,12 +58,10 @@ for i in range(20):
     )
     r = np.linalg.norm(initial_state[:3])
 
-    '''
-    RKF
-    '''
+    ######## RKF78
     # Define propagator settings, terminate after 300 s.
     time_step = 300.0
-    p = 7
+    p_order = 7
     termination_time = current_start_time + time_step
     termination_settings = propagation_setup.propagator.time_termination(
         termination_time, terminate_exactly_on_final_condition=True)
@@ -80,25 +80,24 @@ for i in range(20):
     # Propagate Dynamics
     dynamics_simulator = numerical_simulation.create_dynamics_simulator(
                 bodies, propagator_settings)
-    mu_gany = bodies.get_body(
+    mu_ganymede = bodies.get_body(
         central_body).gravitational_parameter
     keplerian_solution_difference = get_difference_wrt_kepler_orbit(
-        dynamics_simulator.state_history, mu_gany)
+        dynamics_simulator.state_history, mu_ganymede)
     local_truncation_error = np.asarray(
         list(keplerian_solution_difference.values())[-1])
     print(np.linalg.norm(local_truncation_error))
-    K = local_truncation_error / (time_step**(p + 1))
-    norm_K_rkf[i] = np.linalg.norm(K[:3])
+    K = local_truncation_error / (time_step**(p_order + 1))
+    norm_K_RKF[i] = np.linalg.norm(K[:3])
     # theory
-    n = np.sqrt(mu_gany/(r**3))
-    norm_K_rkf_theory[i] = n**8 * r / math.factorial(8)
-    delta_K_rkf[i] = r * (n**9) / math.factorial(9) * time_step
-    '''
-    Euler
-    '''
+    n = np.sqrt(mu_ganymede/(r**3))
+    norm_K_RKF_theory[i] = n**8 * r / math.factorial(8)
+    difference_RKF[i] = r * (n**9) / math.factorial(9) * time_step
+
+    ######## EULER
     # Define propagator settings, terminate after 10 s.
     time_step = 10.0
-    p = 1
+    p_order = 1
     termination_time = current_start_time + time_step
     termination_settings = propagation_setup.propagator.time_termination(
         termination_time, terminate_exactly_on_final_condition=True)
@@ -119,63 +118,77 @@ for i in range(20):
     # Propagate Dynamics
     dynamics_simulator = numerical_simulation.create_dynamics_simulator(
         bodies, propagator_settings)
-    mu_gany = bodies.get_body(
+    mu_ganymede = bodies.get_body(
         central_body).gravitational_parameter
     keplerian_solution_difference = get_difference_wrt_kepler_orbit(
-        dynamics_simulator.state_history, mu_gany)
+        dynamics_simulator.state_history, mu_ganymede)
     local_truncation_error = np.asarray(
         list(keplerian_solution_difference.values())[-1])
-    K = local_truncation_error / (time_step ** (p + 1))
-    norm_K_euler[i] = np.linalg.norm(K[:3])
-    norm_K_euler_theory[i] = mu_gany/(2*(r**2))
-    delta_K_euler[i] = r * (n**3) / math.factorial(3) * time_step
+    K = local_truncation_error / (time_step ** (p_order + 1))
+    norm_K_Euler[i] = np.linalg.norm(K[:3])
+    norm_K_Euler_theory[i] = mu_ganymede/(2*(r**2))
+    difference_Euler[i] = r * (n**3) / math.factorial(3) * time_step
 
 time_rkf = [i*600/3600 for i in range(20)]
+
+##############################################
+### PART A ###################################
+##############################################
+# Plot ||Kr(t)|| as a function of time, with Kr being the first three entries of the vector K.
 plt.figure()
-plt.plot(time_rkf, norm_K_rkf)
-plt.xlabel('Relative time [hours]', size=16)
-plt.ylabel(r'$\| \mathbf{K_r}\|$ [m/$s^8$]', size=16)
+plt.title(r'$\| \mathbf{K_r}\|$ as a function of time')
+
+plt.plot(time_rkf, norm_K_RKF)
+plt.xlabel('Time [hr]')
+plt.ylabel(r'$\| \mathbf{K_r}\|$ [m/$s^8$]')
 plt.grid()
-plt.tight_layout()
-plt.savefig('Plots/Q5_K_rfk.png')
 
+##############################################
+### PART B ###################################
+##############################################
+# Derive and plot the theoretical value of ||Kr(t)|| for each point along the orbit.
 plt.figure()
-plt.plot(time_rkf, norm_K_euler)
-plt.xlabel('Relative time [hours]', size=16)
-plt.ylabel(r'$\| \mathbf{K_r}\|$ [m/$s^2$]', size=16)
+plt.title(r'Theoretical value of $\| \mathbf{K_r}\|$ as a function of time')
+plt.plot(time_rkf, norm_K_Euler)
+plt.xlabel('Time [hr]')
+plt.ylabel(r'$\| \mathbf{K_r}\|$ [m/$s^2$]')
 plt.grid()
-plt.tight_layout()
-plt.savefig('Plots/Q5_K_euler.png')
 
-plt.figure()
-plt.plot(time_rkf, norm_K_rkf, label=r'$\|K_r(t)\|_{computed}$')
-plt.plot(time_rkf, norm_K_rkf_theory, label=r'$\|K_r(t)\|_{theoretical}$')
-plt.xlabel('Relative time [hours]', size=16)
-plt.ylabel(r'$\| \mathbf{K_r}\|$ [m/$s^8$]', size=16)
-plt.legend()
-plt.grid()
-plt.tight_layout()
-plt.savefig('Plots/Q5_K_rfk_theory.png')
+##############################################
+### PART C ###################################
+##############################################
+# # Plot both the theoretical and numerical values (computed w.r.t. the analytical solution) of ||Kr(t)|| as a function of time.
 
-plt.figure()
-plt.plot(time_rkf, norm_K_euler, label=r'$\|K_r(t)\|_{computed}$')
-plt.plot(time_rkf, norm_K_euler_theory, linestyle='dashed',
-         label=r'$\|K_r(t)\|_{theoretical}$')
-plt.xlabel('Relative time [hours]', size=16)
-plt.ylabel(r'$\| \mathbf{K_r}\|$ [m/$s^2$]', size=16)
-plt.legend()
-plt.grid()
-plt.tight_layout()
-plt.savefig('Plots/Q5_K_euler_theory.png')
+# Create a figure and a set of subplots
+fig, axes = plt.subplots(nrows=1, ncols=2, figsize=(12, 7))
+fig.suptitle(r'Theoretical and numerical values (computed w.r.t. the analytical solution) of $\| \mathbf{K_r}\|$ as a function of time')
 
-# Question D
-plt.figure()
-plt.plot(time_rkf, norm_K_rkf-norm_K_rkf_theory)
-# plt.plot(time_rkf, delta_K_rkf)
-plt.savefig('Plots/Q5_d_rkf.png')
-plt.figure()
-plt.plot(time_rkf, norm_K_euler-norm_K_euler_theory)
-plt.plot(time_rkf, delta_K_euler)
-plt.savefig('Plots/Q5_d_euler.png')
+# Plot on the first subplot
+axes[0].plot(time_rkf, norm_K_RKF, label=r'$\|K_r(t)\|_{computed}$')
+axes[0].plot(time_rkf, norm_K_RKF_theory, label=r'$\|K_r(t)\|_{theoretical}$')
+axes[0].set_xlabel('Time [hr]')
+axes[0].set_ylabel(r'$\| \mathbf{K_r}\|$ [m/$s^8$]')
+axes[0].legend()
+axes[0].set_title('RK7(8)')
+axes[0].grid()
 
+# Plot on the second subplot
+axes[1].plot(time_rkf, norm_K_Euler, label=r'$\|K_r(t)\|_{computed}$', linestyle='-')
+axes[1].plot(time_rkf, norm_K_Euler_theory, linestyle='dotted', label=r'$\|K_r(t)\|_{theoretical}$')
+axes[1].set_xlabel('Time [hr]')
+axes[1].set_ylabel(r'$\| \mathbf{K_r}\|$ [m/$s^2$]')
+axes[1].legend()
+axes[1].set_title('Euler')
+axes[1].grid()
 
+plt.show()
+
+##############################################
+### PART D ###################################
+##############################################
+# plt.figure()
+# plt.plot(time_rkf, norm_K_RKF-norm_K_RKF_theory)
+# plt.plot(time_rkf, difference_RKF)
+# plt.figure()
+# plt.plot(time_rkf, norm_K_Euler-norm_K_Euler_theory)
+# plt.plot(time_rkf, difference_Euler)
