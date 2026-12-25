@@ -1,6 +1,6 @@
 '''
 Copyright (c) 2010-2020, Delft University of Technology
-All rigths reserved
+All rights reserved
 
 This file is part of the Tudat. Redistribution and use in source and
 binary forms, with or without modification, are permitted exclusively
@@ -10,7 +10,7 @@ http://tudat.tudelft.nl/LICENSE.
 '''
 
 import numpy as np
-from tudatpy.io import save2txt
+from tudatpy.data import save2txt
 from tudatpy.math import interpolators
 from tudatpy import constants
 from tudatpy import numerical_simulation
@@ -21,15 +21,11 @@ from tudatpy.numerical_simulation import environment
 from tudatpy.astro import two_body_dynamics
 from tudatpy.astro import element_conversion
 
-# input 5943183, 1054788309.80615
 # Define departure/arrival epoch - in seconds since J2000
 flyby_initial_time = 1054788309.80615
 
-# student number: 5943183 --> 5943ABC
-A = 1
-B = 8
-C = 3
-orbit_initial_time = 35.4 * constants.JULIAN_YEAR + A * 7.0 * constants.JULIAN_DAY + B * constants.JULIAN_DAY + C * constants.JULIAN_DAY / 24.0
+# 35.4 years, 15 days and 3 hours after J2000
+orbit_initial_time = 35.4 * constants.JULIAN_YEAR + 15.0 * constants.JULIAN_DAY + 3.0 * constants.JULIAN_DAY / 24.0
 
 output_directory = "./SimulationOutput/"
 
@@ -41,9 +37,8 @@ global_frame_origin = "Jupiter"
 global_frame_orientation = "ECLIPJ2000"
 
 
-################ HELPER FUNCTIONS: DO NOT MODIFY ########################################
+################ FUNCTIONS PROVIDED BY THE COURSE ########################################
 
-# DO NOT MODIFY THIS FUNCTION (OR, DO SO AT YOUR OWN RISK)
 def get_fixed_step_size_integrator_settings(
         initial_time: float,
         time_step: float):
@@ -69,7 +64,6 @@ def get_fixed_step_size_integrator_settings(
 
     return integrator_settings
 
-# DO NOT MODIFY THIS FUNCTION (OR, DO SO AT YOUR OWN RISK)
 def get_difference_wrt_kepler_orbit(
         state_history: dict,
         central_body_gravitational_parameter: float):
@@ -77,7 +71,7 @@ def get_difference_wrt_kepler_orbit(
     """"
     This function takes a Cartesian state history (dict of time as key and state as value), and
     computes the difference of these Cartesian states w.r.t. an unperturbed orbit. The Keplerian
-    elemenets of the unperturbed trajectory are taken from the first entry of the state_history input
+    elements of the unperturbed trajectory are taken from the first entry of the state_history input
     (converted to Keplerian elements)
 
     Parameters
@@ -92,7 +86,7 @@ def get_difference_wrt_kepler_orbit(
     (semi-analytically propagated) w.r.t. state_history, at the epochs defined in the state_history.
     """
 
-    # Obtain initial Keplerian elements abd epoch from input
+    # Obtain initial Keplerian elements and epoch from input
     initial_keplerian_elements = element_conversion.cartesian_to_keplerian(
         list(state_history.values())[0], central_body_gravitational_parameter)
     initial_time = list(state_history.keys())[0]
@@ -114,13 +108,12 @@ def get_difference_wrt_kepler_orbit(
 
     return keplerian_solution_difference
 
-# DO NOT MODIFY THIS FUNCTION (OR, DO SO AT YOUR OWN RISK)
 def get_difference_wrt_benchmarks(
         numerical_solution: dict,
         benchmark_interpolator: interpolators.OneDimensionalInterpolatorVector ):
     """"
     This function takes a Cartesian state history (dict of time as key and state as value), and
-    interpolator for a benchmark solution, and returns the difference opf the state history w.r.t.
+    interpolator for a benchmark solution, and returns the difference of the state history w.r.t.
     the benchmark
 
     Parameters
@@ -316,7 +309,7 @@ def create_bodies():
     # Set mass of vehicle
     spacecraft_mass = 2000.0
     spacecraft_reference_area = 100
-    bodies.get_body("JUICE").set_constant_mass(spacecraft_mass)
+    bodies.get_body("JUICE").mass = spacecraft_mass
 
     # Create aerodynamic coefficients interface
     drag_coefficient = 1.2
@@ -336,7 +329,7 @@ def create_bodies():
 
     return bodies
 
-################ HELPER FUNCTIONS: MODIFY ########################################
+################ FUNCTIONS WRITTEN FOR THE ASSIGNMENT ########################################
 
 def get_unperturbed_accelerations(
         central_body: str,
@@ -381,7 +374,6 @@ def get_unperturbed_accelerations(
         acceleration_models = propagation_setup.create_acceleration_models(
             bodies, acceleration_settings, bodies_to_propagate, central_bodies)
     # Create acceleration models.
-    #acceleration_models = ...
     return acceleration_models
 
 def get_perturbed_accelerations(
@@ -444,6 +436,5 @@ def get_perturbed_accelerations(
             bodies, acceleration_settings, bodies_to_propagate, central_bodies)
 
     # Create acceleration models.
-    # acceleration_models = ...
 
     return acceleration_models

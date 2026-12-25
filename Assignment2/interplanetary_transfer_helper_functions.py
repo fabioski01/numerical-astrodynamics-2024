@@ -1,8 +1,8 @@
-''' 
+'''
 Copyright (c) 2010-2020, Delft University of Technology
-All rigths reserved
+All rights reserved
 
-This file is part of the Tudat. Redistribution and use in source and 
+This file is part of the Tudat. Redistribution and use in source and
 binary forms, with or without modification, are permitted exclusively
 under the terms of the Modified BSD license. You should have received
 a copy of the license with this file. If not, please or visit:
@@ -10,7 +10,7 @@ http://tudat.tudelft.nl/LICENSE.
 '''
 
 import numpy as np
-from tudatpy.io import save2txt
+from tudatpy.data import save2txt
 from tudatpy import constants
 from tudatpy import numerical_simulation
 from tudatpy.interface import spice
@@ -22,26 +22,17 @@ from tudatpy.numerical_simulation import propagation
 from tudatpy.astro import two_body_dynamics
 from tudatpy.astro import element_conversion
 
-# Define departure/arrival epoch - in seconds since J2000 # 5943183	2	2132.212895	157.9635921
-departure_epoch = 2132.212895*constants.JULIAN_DAY  # departure time in days MULTIPLED BY 24*60*60
-time_of_flight = 157.9635921*constants.JULIAN_DAY  # flight time in days MULTIPLED BY 24*60*60
+# Define departure/arrival epoch - in seconds since J2000
+departure_epoch = 2132.212895*constants.JULIAN_DAY  # departure time in days converted to seconds
+time_of_flight = 157.9635921*constants.JULIAN_DAY  # flight time in days converted to seconds
 arrival_epoch = departure_epoch + time_of_flight
 target_body = 'Venus'  # Venus is target body
 global_frame_orientation = 'ECLIPJ2000'
-fixed_step_size = 3600.0 # did not change this
-
-# # TEST INPUT NICOLO
-# departure_epoch = 1526.268138*constants.JULIAN_DAY  # departure time in days MULTIPLED BY 24*60*60
-# time_of_flight = 178.5872795*constants.JULIAN_DAY  # flight time in days MULTIPLED BY 24*60*60
-# arrival_epoch = departure_epoch + time_of_flight
-# target_body = 'Venus'  # Venus is target body
-# global_frame_orientation = 'ECLIPJ2000'
-# fixed_step_size = 3600.0 # did not change this
+fixed_step_size = 3600.0
 
 
-################ HELPER FUNCTIONS: DO NOT MODIFY ########################################
+################ FUNCTIONS PROVIDED BY THE COURSE ########################################
 
-# DO NOT MODIFY THIS FUNCTION (OR, DO SO AT YOUR OWN RISK)
 def write_propagation_results_to_file(
         dynamics_simulator: numerical_simulation.SingleArcSimulator,
         lambert_arc_ephemeris: environment.Ephemeris,
@@ -100,7 +91,6 @@ def write_propagation_results_to_file(
     return
 
 
-# DO NOT MODIFY THIS FUNCTION (OR, DO SO AT YOUR OWN RISK)
 def get_lambert_problem_result(
         bodies: environment.SystemOfBodies,
         target_body: str,
@@ -168,7 +158,6 @@ def get_lambert_problem_result(
     return kepler_ephemeris
 
 
-# DO NOT MODIFY THIS FUNCTION (OR, DO SO AT YOUR OWN RISK)
 def get_lambert_arc_history(
         lambert_arc_ephemeris: environment.Ephemeris,
         simulation_result: dict) -> dict:
@@ -185,7 +174,7 @@ def get_lambert_arc_history(
     lambert_arc_ephemeris : Ephemeris object from which the states are to be extracted
 
     simulation_result : Dictionary of (numerically propagated) states, from which the keys
-                        are used to determine the times at which this funcion is to extract states
+                        are used to determine the times at which this function is to extract states
                         from the lambert arc
     Return
     ------
@@ -200,7 +189,6 @@ def get_lambert_arc_history(
     return lambert_arc_states
 
 
-# DO NOT MODIFY THIS FUNCTION (OR, DO SO AT YOUR OWN RISK)
 def propagate_trajectory(
         initial_time: float,
         termination_condition: propagation_setup.propagator.PropagationTerminationSettings,
@@ -259,7 +247,6 @@ def propagate_trajectory(
     return dynamics_simulator
 
 
-# DO NOT MODIFY THIS FUNCTION (OR, DO SO AT YOUR OWN RISK)
 def propagate_variational_equations(
         initial_time: float,
         termination_condition: propagation_setup.propagator.PropagationTerminationSettings,
@@ -316,7 +303,6 @@ def propagate_variational_equations(
     return variational_equations_solver
 
 
-# DO NOT MODIFY THIS FUNCTION (OR, DO SO AT YOUR OWN RISK)
 def get_sensitivity_parameter_set(
         propagator_settings: propagation_setup.propagator.PropagatorSettings,
         bodies: environment.SystemOfBodies,
@@ -337,7 +323,7 @@ def get_sensitivity_parameter_set(
 
     Return
     ------
-    Propagation settings of the unperturbed trajecSTUDENT CODE TASK REMOVEtory.
+    Propagation settings of the unperturbed trajectory.
     """
     parameter_settings = estimation_setup.parameter.initial_states(
         propagator_settings, bodies)
@@ -348,9 +334,8 @@ def get_sensitivity_parameter_set(
     return estimation_setup.create_parameter_set(parameter_settings, bodies, propagator_settings)
 
 
-################ HELPER FUNCTIONS: MODIFY ########################################
+################ FUNCTIONS WRITTEN FOR THE ASSIGNMENT ########################################
 
-# STUDENT CODE TASK - full function (except signature and return)
 def get_unperturbed_propagator_settings(
         bodies: environment.SystemOfBodies,
         initial_state: np.array,
@@ -373,10 +358,7 @@ def get_unperturbed_propagator_settings(
     ------
     Propagation settings of the unperturbed trajectory.
     """
-    # Use the Lambert arc’s initial state ¯x(t0) as initial state for the numerical
-    # propagation (spacecraft w.r.t. Sun), with the given initial time t0. Run
-    # the code to propagate the state of the spacecraft using only the Sun’s
-    # point-mass attraction, with the Sun as propagation origin.
+    # Starts on the Lambert arc, with only the point-mass gravity of the Sun
 
     # CREATE ACCELERATIONS ####################################################
     # Define bodies that are propagated, and their central bodies of propagation.
@@ -393,14 +375,6 @@ def get_unperturbed_propagator_settings(
         bodies, acceleration_settings, bodies_to_propagate, central_bodies)
 
     # CREATE PROPAGATION SETTINGS #############################################
-    # # Define initial state. ALREADY DEFINED
-    # system_initial_state = spice.get_body_cartesian_state_at_epoch(
-    #     target_body_name='Spacecraft',
-    #     observer_body_name='Sun',
-    #     reference_frame_name='ECLIPJ2000',
-    #     aberration_corrections='NONE',
-    #     ephemeris_time=departure_epoch
-    # )
 
     # Define required outputs
     dependent_variables_to_save = [propagation_setup.dependent_variable.keplerian_state("Spacecraft", "Sun"), ]
@@ -418,14 +392,13 @@ def get_unperturbed_propagator_settings(
         integrator_settings,
         termination_condition,
         output_variables=dependent_variables_to_save
-    )  # swapped system_initial_state, departure_epoch, fixed_step_size, termination_settings
+    )
 
     propagator_settings.print_settings.print_initial_and_final_conditions = False
 
     return propagator_settings
 
 
-# STUDENT CODE TASK - full function (except signature and return)
 def get_perturbed_propagator_settings(
         bodies: environment.SystemOfBodies,
         initial_state: np.array,
@@ -477,7 +450,7 @@ def get_perturbed_propagator_settings(
     # Create global accelerations dictionary.
     acceleration_settings = {'Spacecraft': acceleration_settings_on_spacecraft}
 
-    # DO NOT MODIFY, and keep AFTER creation of acceleration_settings_on_spacecraft, but before
+    # Keep after creation of acceleration_settings_on_spacecraft, but before
     # call to function create_acceleration_models
     # (line is added for compatibility with question 4)
     if use_rsw_acceleration:
@@ -489,14 +462,6 @@ def get_perturbed_propagator_settings(
         bodies, acceleration_settings, bodies_to_propagate, central_bodies)
 
     # CREATE PROPAGATION SETTINGS #############################################
-    # # Define initial state. ALREADY DEFINED
-    # system_initial_state = spice.get_body_cartesian_state_at_epoch(
-    #     target_body_name='Spacecraft',
-    #     observer_body_name='Sun',
-    #     reference_frame_name='ECLIPJ2000',
-    #     aberration_corrections='NONE',
-    #     ephemeris_time=departure_epoch
-    # )
 
     # Define required outputs
     dependent_variables_to_save = [propagation_setup.dependent_variable.keplerian_state("Spacecraft", "Sun"),
@@ -506,7 +471,6 @@ def get_perturbed_propagator_settings(
                                    propagation_setup.dependent_variable.total_acceleration("Spacecraft")]
 
     # Create propagation settings.
-    # termination_settings = propagation_setup.propagator.time_termination(arrival_epoch) ALREADY DONE
 
     # Create numerical integrator settings.
     integrator_settings = propagation_setup.integrator.runge_kutta_4(
@@ -522,16 +486,13 @@ def get_perturbed_propagator_settings(
         integrator_settings,
         termination_condition,
         output_variables=dependent_variables_to_save
-    )  # swapped system_initial_state, departure_epoch, fixed_step_size, termination_settings
+    )
 
     propagator_settings.print_settings.print_initial_and_final_conditions = False
 
     return propagator_settings
 
 
-# STUDENT CODE TASK - full function (except signature and return)
-# NOTE: Keep this function the same for each question (it does no harm if bodies are
-# added that are not used)
 def create_simulation_bodies() -> environment.SystemOfBodies:
     """
     Creates the body objects required for the simulation, using the
@@ -548,27 +509,24 @@ def create_simulation_bodies() -> environment.SystemOfBodies:
 
     """
     spice.load_standard_kernels()
-    bodies_to_create = ['Earth', 'Mars', 'Venus', 'Sun', 'Moon', 'Jupiter', 'Saturn']  # Point-mass gravity by Venus,
-    # Earth, Moon, Mars, Jupiter, Saturn and Sun
+    bodies_to_create = ['Earth', 'Mars', 'Venus', 'Sun', 'Moon', 'Jupiter', 'Saturn']
     global_frame_origin = 'Sun'
     global_frame_orientation = 'ECLIPJ2000'
     body_settings = environment_setup.get_default_body_settings(
-        bodies_to_create, global_frame_origin, global_frame_orientation)  # Create default body settings, usually from
-    # `spice`.
+        bodies_to_create, global_frame_origin, global_frame_orientation)  # default settings, mostly from SPICE
     # Create environment
     bodies = environment_setup.create_system_of_bodies(body_settings)  # Create system of selected celestial bodies
 
-    # Create vehicle object # Use a reference area of 20 m2, a radiation pressure coefficient of 1.2, and a vehicle
-    # mass of 1000 kg.
+    # Create vehicle object
     bodies.create_empty_body('Spacecraft')
     bodies.get_body("Spacecraft").mass = 1000
 
     # Create radiation pressure settings, and add to vehicle
-    # Cannonball radiation pressure from the Sun, including shadowing by ?
+    # Cannonball radiation pressure from the Sun, including shadowing by Venus
     reference_area_radiation = 20  # reference area 20 m2
     radiation_pressure_coefficient = 1.2  # spacecraft radiation pressure coefficient Cr=1.2,
     occulting_bodies_dict = dict()
-    occulting_bodies_dict["Sun"] = ["Venus"]  # is this needed?
+    occulting_bodies_dict["Sun"] = ["Venus"]
     vehicle_target_settings = environment_setup.radiation_pressure.cannonball_radiation_target(
         reference_area_radiation, radiation_pressure_coefficient, occulting_bodies_dict)
     environment_setup.add_radiation_pressure_target_model(

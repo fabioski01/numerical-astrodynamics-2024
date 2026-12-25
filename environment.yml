@@ -1,0 +1,8 @@
+name: numerical-astrodynamics
+channels:
+  - conda-forge
+  - tudat-team
+dependencies:
+  - tudatpy=1.1
+  - numpy
+  - matplotlib

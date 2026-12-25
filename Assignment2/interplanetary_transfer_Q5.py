@@ -1,6 +1,6 @@
 '''
 Copyright (c) 2010-2020, Delft University of Technology
-All rigths reserved
+All rights reserved
 
 This file is part of the Tudat. Redistribution and use in source and
 binary forms, with or without modification, are permitted exclusively
@@ -9,8 +9,10 @@ a copy of the license with this file. If not, please or visit:
 http://tudat.tudelft.nl/LICENSE.
 '''
 
+# Largest initial error for which the linearised dynamics are still valid, for each arc.
+
 from interplanetary_transfer_helper_functions import *
-import numpy as np # I added this
+import numpy as np
 from tudatpy.util import result2array
 from matplotlib import pyplot as plt
 
@@ -86,7 +88,6 @@ for i in range(len(time)):
         break
 
 dependent_variables_in_array = result2array(dependent_variables)
-# departure_epoch = dependent_variables_in_array[index_soi_earth, 0]
 
 ###########################################################################
 # FOR ARRIVAL AT SOI OF VENUS #############################################
@@ -127,7 +128,6 @@ else:
             index_soi_venus = -(i+1)
             break
 
-# arrival_epoch = dependent_variables_in_array[index_soi_venus, 0]
 
 # Set start and end times of full trajectory
 time_start = dependent_variables_in_array[index_soi_earth, 0]
@@ -210,13 +210,13 @@ for arc_index in range(number_of_arcs):
         variational_equations_simulator.state_transition_matrix_history)
     state_history_nominal_values_integration_result = variational_equations_simulator.state_history
     state_state_history_nominal_values = np.asarray(list(state_history_nominal_values_integration_result.values()))
-    # Computer arc initial state before applying variations
+    # Compute arc initial state before applying variations
     time = list(state_transition_result.keys())
     initial_epoch = time[0]
     original_initial_state = state_history_nominal_values_integration_result[initial_epoch]
 
     ###########################################################################
-    # START ANALYSIS ALGORITHM FOR QUESTION 4 #################################
+    # START ANALYSIS ALGORITHM FOR QUESTION 5 #################################
     ###########################################################################
 
     # This vector will hold the maximum permitted initial state perturbations for which the linearization is valid for the current arc. The vector is initialized to 0, and each of its 6 entries is computed in the 6 iterations of the coming for loop (that runs over the iteration variable 'entry')
@@ -226,7 +226,7 @@ for arc_index in range(number_of_arcs):
     alpha_pos = 1e4
     alpha_vel = 1e-1
 
-    perturbation_initialguess_array_nuove = np.array([
+    perturbation_initial_guesses = np.array([
         [30162383., 26626082., 30323817., 132., 113., 135.
          ],  # Row 1
         [3.461192e+08, 2.675701e+08, 4.171469e+08, 448.233132, 343.859699, 574.726302
@@ -255,7 +255,6 @@ for arc_index in range(number_of_arcs):
         [9.356954e+07, 8.335193e+07, 1.101210e+08, 21.083795, 17.649204, 22.387183
          ],  # Row 10
     ])
-    # perturbation_0 = np.array([917084, 866195, 1.4e6, 0.92, 0.85, 1.384266])
     permitted_perturbations = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
     threshold_vector = np.array([1e5, 1e5, 1e5, 0.1, 0.1, 0.1])
     delta_to_save = 0
@@ -270,10 +269,10 @@ for arc_index in range(number_of_arcs):
             alpha = alpha_vel
             tolerance = tolerance_velocity
         err = tolerance + 1  # initialising
-        delta_x0_0 = perturbation_initialguess_array_nuove[arc_index, entry]
+        delta_x0_0 = perturbation_initial_guesses[arc_index, entry]
         delta_actual = delta_x0_0
         number_of_iterations = 0
-        # big loop
+        # Iterate until the error is within the tolerance
         while err > tolerance:
             # Compute gradient of objective function
             delta_x0_vect = np.zeros(6, )
@@ -290,7 +289,6 @@ for arc_index in range(number_of_arcs):
                                         state_transition_result,
                                         state_state_history_nominal_values,
                                         threshold_vector[entry])
-            print(gradient)
 
             shift = err_delta / (gradient + 1e-9)  # Add a small value to prevent division by zero
             # Initialize variables for backtracking line search
@@ -339,9 +337,5 @@ for i in range(len(perturbation_limits)):
 ###########################################################################
 # SAVE DATA IN ARRAYS  ####################################################
 ###########################################################################
-# Array for output data
-perturbation_limit_PORCODIO = np.asarray(perturbation_limits)
-# Array for initial guesses
-initial_guesses_belle_DIOCANE = perturbation_limit_PORCODIO / 0.88
-perturbation_limit_dainviare = np.transpose(perturbation_limit_PORCODIO)
-np.savetxt('Question5_Results_AE4868_2024_2_5943183.dat', perturbation_limit_dainviare, fmt='%.8f')
+# One column per arc, one row per component of the initial state
+np.savetxt(output_directory + 'Q5_perturbation_limits.dat', np.transpose(perturbation_limits), fmt='%.8f')

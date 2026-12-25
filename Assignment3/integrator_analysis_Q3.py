@@ -1,6 +1,6 @@
 '''
 Copyright (c) 2010-2020, Delft University of Technology
-All rigths reserved
+All rights reserved
 
 This file is part of the Tudat. Redistribution and use in source and
 binary forms, with or without modification, are permitted exclusively
@@ -9,18 +9,17 @@ a copy of the license with this file. If not, please or visit:
 http://tudat.tudelft.nl/LICENSE.
 '''
 
+# Variable-step RKF5(6): error and step size for different tolerances and step size control settings.
 
-import os
+
 from integrator_analysis_helper_functions import *
 import matplotlib.pyplot as plt
 import numpy as np
 from tudatpy.util import result2array
 import tudatpy.kernel.astro.element_conversion
 
-current_directory = os.getcwd( )
-
 spice.load_standard_kernels()
-spice.load_kernel( current_directory + "/juice_mat_crema_5_1_150lb_v01.bsp" );
+spice.load_kernel("../data/juice_mat_crema_5_1_150lb_v01.bsp")
 
 bodies = create_bodies( )
 
@@ -30,7 +29,6 @@ integration_tolerances = [1.0E-12, 1.0E-10, 1.0E-8, 1.0E-6]
 dt_flyby = 64.0 # CALLISTO
 dt_GCO500 = 64.0 # GANYMEDE
 lagrange_interp_order = 8
-# My Student Number 5943183 -> ABCDxxx -> D=4 -> RKF5(6) integrator
 ref_dt_list = [dt_flyby, dt_GCO500]
 
 ##############################################
@@ -39,7 +37,6 @@ ref_dt_list = [dt_flyby, dt_GCO500]
 
 # Setup for norm of differences plots
 fig_diff, axes_diff = plt.subplots(nrows=1, ncols=2, figsize=(12, 7))
-# fig_diff.suptitle(r'$\epsilon_r(t;\Delta t) \approx r(t;\Delta t) - \bar r(t)$')
 
 # Iterate over the mission phases
 for current_phase in range(len(central_bodies_per_phase)):
@@ -64,13 +61,12 @@ for current_phase in range(len(central_bodies_per_phase)):
     # Create acceleration models for perturbed case
     perturbed_acceleration_models = get_perturbed_accelerations(current_central_body, bodies)
 
-    # Define integrator settings for benchmark # needed for propagator settings
+    # Define integrator settings for benchmark
     benchmark_integrator_settings = get_fixed_step_size_integrator_settings(
         current_phase_start_time, ref_dt)
 
-    # variable step size integrator settings moved later
 
-    # Retrieve JUICE initial state # needed for propagator settings
+    # Retrieve JUICE initial state
     initial_state = spice.get_body_cartesian_state_at_epoch(
         target_body_name="JUICE",
         observer_body_name=current_central_body,
@@ -79,7 +75,6 @@ for current_phase in range(len(central_bodies_per_phase)):
         ephemeris_time=current_phase_start_time
     )
 
-    # also for propagator settings
     bodies_to_propagate = ['JUICE']
 
     # Create propagator settings for perturbed case
@@ -115,10 +110,8 @@ for current_phase in range(len(central_bodies_per_phase)):
         # Create integrator settings (for variable-step size integrator settings)
         step_size_control_settings = (propagation_setup.integrator.step_size_control_elementwise_scalar_tolerance
                                       (current_tolerance, current_tolerance, safety_factor=0.8))
-        # (for variable-step size integrator settings)
         step_size_validation_settings = propagation_setup.integrator.step_size_validation(minimum_step_size,
                                                                                           maximum_step_size)
-        # (for variable-step size integrator settings)
         variable_step_integrator_settings = propagation_setup.integrator.runge_kutta_variable_step(
             initial_time_step, coefficient_set, step_size_control_settings,
             step_size_validation_settings)
@@ -147,12 +140,12 @@ for current_phase in range(len(central_bodies_per_phase)):
         perturbed_dynamics_simulator = numerical_simulation.create_dynamics_simulator(bodies,
                                                                                       variable_step_propagator_settings)
 
-        state_history_PORCODIO = perturbed_dynamics_simulator.state_history
+        perturbed_state_history = perturbed_dynamics_simulator.state_history
 
         write_propagation_results_and_benchmark_difference_to_file(perturbed_dynamics_simulator, file_output_identifier,
                                                                    benchmark_interpolator)
 
-        benchmark_difference = get_difference_wrt_benchmarks(state_history_PORCODIO, benchmark_interpolator)
+        benchmark_difference = get_difference_wrt_benchmarks(perturbed_state_history, benchmark_interpolator)
 
         data_dictionary = benchmark_difference
         data = result2array(data_dictionary)
@@ -173,6 +166,7 @@ for current_phase in range(len(central_bodies_per_phase)):
     ax_diff.grid(True)
     ax_diff.set_yscale('log')
 
+plt.savefig('Figures/3_error.png', dpi=130, bbox_inches='tight')
 plt.show()
 
 
@@ -195,7 +189,6 @@ def dat_to_array(name):
 
 # Setup for plots
 fig_diff, axes_diff = plt.subplots(nrows=1, ncols=2, figsize=(12, 7))
-# fig_diff.suptitle(r'$\Delta t (t)$')
 
 # Flyby Callisto
 
@@ -218,7 +211,6 @@ axes_diff[0].grid(True)
 axes_diff[0].set_yscale('log')
 
 # GCO500 Ganymede
-# ax_diff = axes_diff[current_phase]
 axes_diff[1].set_title('Ganymede GCO500 (one single full orbit of JUICE)')
 # Retrieve JUICE initial state
 initial_state = spice.get_body_cartesian_state_at_epoch(
@@ -253,6 +245,7 @@ axes_diff[1].set_ylabel(r'$\Delta t$ [s]')
 axes_diff[1].grid(True)
 axes_diff[1].set_yscale('log')
 
+plt.savefig('Figures/3_step_size.png', dpi=130, bbox_inches='tight')
 plt.show()
 
 ##############################################
@@ -260,13 +253,12 @@ plt.show()
 ##############################################
 
 safety_factor_d = 0.8  # (float. default = 0.8) – Safety factor for step size control K. It is multiplied with Delta t rec
-minimum_factor_increase_d = 0.1  # minimum_factor_increase (float, default = 0.1) – Minimum permissible value for Delta t reccomended / Delta t current
-maximum_factor_increase_d = 4.0  # maximum_factor_increase (float, default = 4.0) – Maximum permissible value for Delta t reccomended / Delta t current
+minimum_factor_increase_d = 0.1  # minimum_factor_increase (float, default = 0.1) – Minimum permissible value for Delta t recommended / Delta t current
+maximum_factor_increase_d = 4.0  # maximum_factor_increase (float, default = 4.0) – Maximum permissible value for Delta t recommended / Delta t current
 multiplier_rel_err_tol = 0.01
 multiplier_abs_err_tol = 1000
 # Setup for norm of differences plots
 fig_diff, axes_diff = plt.subplots(nrows=1, ncols=2, figsize=(12, 7))
-# fig_diff.suptitle(r'$\epsilon_r(t;\Delta t) \approx r(t;\Delta t) - \bar r(t)$')
 
 # Iterate over the mission phases
 for current_phase in range(len(central_bodies_per_phase)):
@@ -291,13 +283,12 @@ for current_phase in range(len(central_bodies_per_phase)):
     # Create acceleration models for perturbed case
     perturbed_acceleration_models = get_perturbed_accelerations(current_central_body, bodies)
 
-    # Define integrator settings for benchmark # needed for propagator settings
+    # Define integrator settings for benchmark
     benchmark_integrator_settings = get_fixed_step_size_integrator_settings(
         current_phase_start_time, ref_dt)
 
-    # variable step size integrator settings moved later
 
-    # Retrieve JUICE initial state # needed for propagator settings
+    # Retrieve JUICE initial state
     initial_state = spice.get_body_cartesian_state_at_epoch(
         target_body_name="JUICE",
         observer_body_name=current_central_body,
@@ -306,7 +297,6 @@ for current_phase in range(len(central_bodies_per_phase)):
         ephemeris_time=current_phase_start_time
     )
 
-    # also for propagator settings
     bodies_to_propagate = ['JUICE']
 
     # Create propagator settings for perturbed case
@@ -342,16 +332,12 @@ for current_phase in range(len(central_bodies_per_phase)):
         rel_err_tol_input = current_tolerance * multiplier_rel_err_tol
         abs_err_tol_input = current_tolerance * multiplier_abs_err_tol
         # Create integrator settings (for variable-step size integrator settings)
-        # step_size_control_settings = (propagation_setup.integrator.step_size_control_elementwise_scalar_tolerance
-        # (relative_error_tolerance=relative_error_tolerance_d, absolute_error_tolerance=absolute_error_tolerance_d, safety_factor=safety_factor_d, minimum_factor_increase=minimum_factor_increase_d, maximum_factor_increase=maximum_factor_increase_d))
         step_size_control_settings = propagation_setup.integrator.step_size_control_elementwise_scalar_tolerance(
             relative_error_tolerance=rel_err_tol_input, absolute_error_tolerance=abs_err_tol_input,
             safety_factor=safety_factor_d, minimum_factor_increase=minimum_factor_increase_d,
             maximum_factor_increase=maximum_factor_increase_d)
-        # (for variable-step size integrator settings)
         step_size_validation_settings = propagation_setup.integrator.step_size_validation(minimum_step_size,
                                                                                           maximum_step_size)
-        # (for variable-step size integrator settings)
         variable_step_integrator_settings = propagation_setup.integrator.runge_kutta_variable_step(
             initial_time_step, coefficient_set, step_size_control_settings,
             step_size_validation_settings)
@@ -380,12 +366,12 @@ for current_phase in range(len(central_bodies_per_phase)):
         perturbed_dynamics_simulator = numerical_simulation.create_dynamics_simulator(bodies,
                                                                                       variable_step_propagator_settings)
 
-        state_history_PORCODIO = perturbed_dynamics_simulator.state_history
+        perturbed_state_history = perturbed_dynamics_simulator.state_history
 
         write_propagation_results_and_benchmark_difference_to_file(perturbed_dynamics_simulator, file_output_identifier,
                                                                    benchmark_interpolator)
 
-        benchmark_difference = get_difference_wrt_benchmarks(state_history_PORCODIO, benchmark_interpolator)
+        benchmark_difference = get_difference_wrt_benchmarks(perturbed_state_history, benchmark_interpolator)
 
         data_dictionary = benchmark_difference
         data = result2array(data_dictionary)
@@ -406,6 +392,7 @@ for current_phase in range(len(central_bodies_per_phase)):
     ax_diff.grid(True)
     ax_diff.set_yscale('log')
 
+plt.savefig('Figures/3_error_control.png', dpi=130, bbox_inches='tight')
 plt.show()
 
 
@@ -424,7 +411,6 @@ def dat_to_array(name):
 
 # Setup for plots
 fig_diff, axes_diff = plt.subplots(nrows=1, ncols=2, figsize=(12, 7))
-# fig_diff.suptitle(r'$\Delta t (t)$')
 
 # Flyby Callisto
 
@@ -447,7 +433,6 @@ axes_diff[0].grid(True)
 axes_diff[0].set_yscale('log')
 
 # GCO500 Ganymede
-# ax_diff = axes_diff[current_phase]
 axes_diff[1].set_title('Ganymede GCO500 (one single full orbit of JUICE)')
 # Retrieve JUICE initial state
 initial_state = spice.get_body_cartesian_state_at_epoch(
@@ -482,4 +467,5 @@ axes_diff[1].set_ylabel(r'$\Delta t$ [s]')
 axes_diff[1].grid(True)
 axes_diff[1].set_yscale('log')
 
+plt.savefig('Figures/3_step_size_control.png', dpi=130, bbox_inches='tight')
 plt.show()

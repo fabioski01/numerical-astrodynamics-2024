@@ -1,6 +1,10 @@
-# Data files
+# Simulation output
 *.dat
+**/SimulationOutput/*
+!**/SimulationOutput/.temp_readme
+
+# Python cache
+__pycache__/
 
 # PyCharm files
 .idea/
-

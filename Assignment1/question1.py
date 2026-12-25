@@ -1,11 +1,4 @@
-###########################################################################
-#
-# # Numerical Astrodynamics 2023/2024
-#
-# # Assignment 1 - Propagation Settings
-#
-###########################################################################
-
+# JUICE around Ganymede as a pure two-body orbit, compared with the analytical Kepler solution.
 
 """
 Copyright (c) 2010-2020, Delft University of Technology
@@ -18,8 +11,6 @@ a copy of the license with this file. If not, please or visit:
 http://tudat.tudelft.nl/LICENSE.
 """
 
-import os
-
 import numpy as np
 from matplotlib import pyplot as plt
 
@@ -31,17 +22,10 @@ from tudatpy.numerical_simulation import environment_setup
 from tudatpy.numerical_simulation import propagation_setup
 from tudatpy import astro
 
-# Retrieve current directory
 from tudatpy.util import result2array
 
-current_directory = os.getcwd()
-
-# # student number: 1244779 --> 1244ABC -->Fabio Meloni 5943183
-A = 1
-B = 8
-C = 3
-
-simulation_start_epoch = 35.4 * constants.JULIAN_YEAR + A * 7.0 * constants.JULIAN_DAY + B * constants.JULIAN_DAY + C * constants.JULIAN_DAY / 24.0
+# Start 35.4 years, 15 days and 3 hours after J2000, and propagate for 344 hours
+simulation_start_epoch = 35.4 * constants.JULIAN_YEAR + 15.0 * constants.JULIAN_DAY + 3.0 * constants.JULIAN_DAY / 24.0
 simulation_end_epoch = simulation_start_epoch + 344.0 * constants.JULIAN_DAY / 24.0
 
 
@@ -51,10 +35,9 @@ simulation_end_epoch = simulation_start_epoch + 344.0 * constants.JULIAN_DAY / 2
 
 # Load spice kernels.
 spice.load_standard_kernels()
-spice.load_kernel("./juice_mat_crema_5_1_150lb_v01.bsp");  # input directory
+spice.load_kernel("../data/juice_mat_crema_5_1_150lb_v01.bsp")
 
 # Create settings for celestial bodies
-# bodies_to_create = ['Ganymede', 'Jupiter', 'Sun']  # input change # Define string names for bodies to be created from default.
 bodies_to_create = ['Ganymede']
 global_frame_origin = 'Ganymede'
 global_frame_orientation = 'ECLIPJ2000'
@@ -104,19 +87,9 @@ system_initial_state = spice.get_body_cartesian_state_at_epoch(
     ephemeris_time=simulation_start_epoch
 )
 
-# Define required outputs # in single norm, point mass for sun and jupiter, harmonic for ganym
-dependent_variables_to_save = [#propagation_setup.dependent_variable.total_acceleration("JUICE"),
+# Define required outputs
+dependent_variables_to_save = [
                                propagation_setup.dependent_variable.keplerian_state("JUICE", "Ganymede"),
-                               # propagation_setup.dependent_variable.latitude("JUICE", "Ganymede"),
-                               # propagation_setup.dependent_variable.longitude("JUICE", "Ganymede"),
-                               # propagation_setup.dependent_variable.single_acceleration_norm(
-                               #     propagation_setup.acceleration.point_mass_gravity_type, "JUICE", "Sun"),
-                               # propagation_setup.dependent_variable.single_acceleration_norm(
-                               #     propagation_setup.acceleration.point_mass_gravity_type, "JUICE", "Jupiter"),
-                               # propagation_setup.dependent_variable.single_acceleration_norm(
-                               #     propagation_setup.acceleration.spherical_harmonic_gravity_type, "JUICE", "Ganymede"),
-                               # propagation_setup.dependent_variable.single_acceleration_norm(
-                               #     propagation_setup.acceleration.point_mass_gravity_type, "JUICE", "Ganymede"),
                                ]
 
 # Create numerical integrator settings.
@@ -177,52 +150,22 @@ kepler_elements = np.vstack(list(dependent_variables.values()))
 time = dependent_variables.keys()
 time_days = [t / constants.JULIAN_DAY - simulation_start_epoch / constants.JULIAN_DAY for t in time]
 
-# debugging
-# print(time_days)
 
-# from guide#####
-
-# time_hours = dep_vars_array[:,0]/3600
-# time_hours = [t * 24 for t in time_days]  # Convert days to hours directly  #fix this shit
-# time_hours = time_days # i dont want to change all the calls
-# full range is 344 hours, around 14 days
 stoppoint = len(time_days) // 1
-stoprange = stoppoint #stoprange to reduce time range
-# debuggg
-# print(midpoint)
-# print(len(time_days))
-# print(time_days[61920])
-time_hours = time_days[:stoprange]  # time in weeks lol
+stoprange = stoppoint
+time_hours = time_days[:stoprange]
 # Plot Kepler elements as a function of time
-# kepler_elements = dep_vars_array[:,4:10]
 fig, ((ax1, ax2), (ax3, ax4), (ax5, ax6)) = plt.subplots(3, 2, figsize=(9, 12))
-#fig.suptitle('Evolution of Kepler elements over the course of the propagation.')
 
 # Semi-major Axis
 semi_major_axis = kepler_elements[:stoprange, 0] / 1e3
-ax1.plot(time_hours, semi_major_axis-kepler_elements[0,0])
+ax1.plot(time_hours, semi_major_axis-kepler_elements[0,0]/1e3)
 ax1.set_ylabel('Semi-major axis [km]')
-####debugging
-# plt.figure(figsize=(6, 4))
-# plt.plot(time_hours, semi_major_axis)  # Assuming 'semi_major_axis' and 'time_hours' are correctly defined
-# plt.xlabel('Time [hr]')
-# plt.ylabel('Semi-major Axis [km]')
-# plt.title('Semi-major Axis over Time')
-# plt.grid(True)
-# plt.show()
 
 # Eccentricity
 eccentricity = kepler_elements[:stoprange, 1]
 ax2.plot(time_hours, eccentricity-kepler_elements[0,1])
 ax2.set_ylabel('Eccentricity [-]')
-# ###debugging
-# plt.figure(figsize=(6, 4))
-# plt.plot(time_days, eccentricity)  # Assuming 'semi_major_axis' and 'time_hours' are correctly defined
-# plt.xlabel('Time [days]')
-# plt.ylabel('Eccentricity [-]')
-# plt.title('Semi-major Axis over Time')
-# plt.grid(True)
-# plt.show()
 
 # Inclination
 inclination = np.rad2deg(kepler_elements[:stoprange, 2])
@@ -240,24 +183,23 @@ ax5.set_ylabel('RAAN [deg]')
 true_anomaly = np.rad2deg(kepler_elements[:stoprange, 5])
 ax6.scatter(time_hours, (true_anomaly- np.rad2deg(kepler_elements[0,5])), s=1)
 ax6.set_ylabel('True Anomaly [deg]')
-#ax6.set_yticks(np.arange(0, 361, step=60)) ###### default
 
 for ax in fig.get_axes():
     ax.set_xlabel('Time [days]')
     ax.set_xlim([min(time_hours), max(time_hours)])
     ax.grid()
 plt.tight_layout()
+plt.savefig('Figures/1_kepler_elements.png', dpi=130, bbox_inches='tight')
 plt.show()
 
 #######################################################################################################################
 ############################################# PART 1.D ################################################################
-# Based on this analytical solution, quantify the error of the numerical integration procedure, in both Keplerian
-# and Cartesian elements, by creating figures of the difference between the numerical result and the analytical solution
+# Difference between the numerical result and the analytical solution
 #######################################################################################################################
 
-gravit_param_ganym = bodies.get("Ganymede").gravitational_parameter  # porcodido
-analytical_elements = np.empty(kepler_elements.shape, dtype=np.float64)  # preallocate tab   le analytical keplerian
-analytical_elements_cartesian = np.empty(kepler_elements.shape, dtype=np.float64)  # preallocate anal cartesiannn
+gravit_param_ganym = bodies.get("Ganymede").gravitational_parameter
+analytical_elements = np.empty(kepler_elements.shape, dtype=np.float64)  # analytical Keplerian elements
+analytical_elements_cartesian = np.empty(kepler_elements.shape, dtype=np.float64)  # analytical Cartesian states
 
 dt = fixed_step_size
 t_initial_loop = 0
@@ -274,32 +216,15 @@ numerical_cartesian_elements = result2array(state_history)
 
 
 fig, ((ax1, ax2), (ax3, ax4), (ax5, ax6)) = plt.subplots(3, 2, figsize=(9, 12))
-#fig.suptitle('difference between numerical and analytical Kepler elements
 # Semi-major Axis
 semi_major_axis_diff = (kepler_elements[:, 0]  - analytical_elements[:,0])/ 1e3
 ax1.plot(time_hours, semi_major_axis_diff)
 ax1.set_ylabel('Semi-major axis [km]')
-####debugging
-# plt.figure(figsize=(6, 4))
-# plt.plot(time_hours, semi_major_axis)  # Assuming 'semi_major_axis' and 'time_hours' are correctly defined
-# plt.xlabel('Time [hr]')
-# plt.ylabel('Semi-major Axis [km]')
-# plt.title('Semi-major Axis over Time')
-# plt.grid(True)
-# plt.show()
 
 # Eccentricity
 eccentricity_diff = kepler_elements[:, 1] - analytical_elements[:,1]
 ax2.plot(time_hours, eccentricity_diff)
 ax2.set_ylabel('Eccentricity [-]')
-# ###debugging
-# plt.figure(figsize=(6, 4))
-# plt.plot(time_days, eccentricity)  # Assuming 'semi_major_axis' and 'time_hours' are correctly defined
-# plt.xlabel('Time [days]')
-# plt.ylabel('Eccentricity [-]')
-# plt.title('Semi-major Axis over Time')
-# plt.grid(True)
-# plt.show()
 
 # Inclination
 inclination_diff = np.rad2deg((kepler_elements[:, 2])-analytical_elements[:,2])
@@ -317,22 +242,19 @@ ax5.set_ylabel('RAAN [deg]')
 
 # True Anomaly
 true_anomaly_diff = np.rad2deg(np.unwrap(kepler_elements[:, 5]) - np.unwrap(analytical_elements[:,5]))
-#ax6.scatter(time_hours, true_anomaly, s=1)
 ax6.plot(time_hours, true_anomaly_diff)
 ax6.set_ylabel('True Anomaly [deg]')
-#ax6.set_yticks(np.arange(0, 361, step=60)) ###### default
-#ax6.set_yticks(np.arange(90, 100, step=10))
 
 for ax in fig.get_axes():
     ax.set_xlabel('Time [days]')
     ax.set_xlim([min(time_hours), max(time_hours)])
     ax.grid()
 plt.tight_layout()
+plt.savefig('Figures/1_error_kepler.png', dpi=130, bbox_inches='tight')
 plt.show()
 
 
 fig, ((ax1, ax4), (ax2, ax5), (ax3, ax6)) = plt.subplots(3, 2, figsize=(9, 12))
-#fig.suptitle('difference between numerical and analytical Cartesian elements
 # x position
 x_pos_diff = numerical_cartesian_elements[:, 1]  - analytical_elements_cartesian[:,0]
 ax1.plot(time_hours, x_pos_diff)
@@ -349,20 +271,18 @@ ax3.set_ylabel('z direction [m]')
 # x velocity
 x_vel_diff = numerical_cartesian_elements[:, 4]-analytical_elements_cartesian[:,3]
 ax4.plot(time_hours, x_vel_diff)
-ax4.set_title('Velocity difference [m]')
-# ax4.set_ylabel('x_vel_diff [m/s]')
+ax4.set_title('Velocity difference [m/s]')
 # y velocity
 y_vel_diff = numerical_cartesian_elements[:, 5]-analytical_elements_cartesian[:,4]
 ax5.plot(time_hours, y_vel_diff)
-# ax5.set_ylabel('y_vel_diff [m/s]')
 # z  velocity
 z_vel_diff = numerical_cartesian_elements[:, 6] -analytical_elements_cartesian[:,5]
 ax6.plot(time_hours, z_vel_diff)
-# ax6.set_ylabel('z_vel_diff [m/s')
 
 for ax in fig.get_axes():
     ax.set_xlabel('Time [days]')
     ax.set_xlim([min(time_hours), max(time_hours)])
     ax.grid()
 plt.tight_layout()
+plt.savefig('Figures/1_error_cartesian.png', dpi=130, bbox_inches='tight')
 plt.show()

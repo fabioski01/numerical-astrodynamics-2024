@@ -1,16 +1,18 @@
-''' 
+'''
 Copyright (c) 2010-2020, Delft University of Technology
-All rigths reserved
+All rights reserved
 
-This file is part of the Tudat. Redistribution and use in source and 
+This file is part of the Tudat. Redistribution and use in source and
 binary forms, with or without modification, are permitted exclusively
 under the terms of the Modified BSD license. You should have received
 a copy of the license with this file. If not, please or visit:
 http://tudat.tudelft.nl/LICENSE.
 '''
 
+# Low-thrust corrections with constant thrust in one or two arcs, and a Monte Carlo search for the lowest thrust.
+
 from interplanetary_transfer_helper_functions import *
-import numpy as np # I added this
+import numpy as np
 from tudatpy.util import result2array
 from matplotlib import pyplot as plt
 
@@ -92,7 +94,6 @@ for i in range(len(time)):
         break
 
 dependent_variables_in_array = result2array(dependent_variables)
-# departure_epoch = dependent_variables_in_array[index_soi_earth, 0]
 
 ###########################################################################
 # FOR ARRIVAL AT SOI OF VENUS #############################################
@@ -133,7 +134,6 @@ else:
             index_soi_venus = -(i+1)
             break
 
-# arrival_epoch = dependent_variables_in_array[index_soi_venus, 0]
 
 # Set start and end times of full trajectory
 departure_epoch_with_buffer = dependent_variables_in_array[index_soi_earth, 0]
@@ -152,7 +152,6 @@ sensitivity_matrix_history = variational_equations_solver.sensitivity_matrix_his
 state_history = variational_equations_solver.state_history
 lambert_history = get_lambert_arc_history(lambert_arc_ephemeris, state_history)
 
-# I ADDED THIS
 final_epoch = list(sensitivity_matrix_history.keys())[-1]
 final_state_sensitivity_matrix = sensitivity_matrix_history[final_epoch]
 
@@ -175,7 +174,7 @@ termination_settings_b = propagation_setup.propagator.time_termination( arrival_
 dynamics_simulator_b = propagate_trajectory(departure_epoch_with_buffer, termination_settings_b, bodies, lambert_arc_ephemeris, use_perturbations = True, use_rsw_acceleration=True, rsw_acceleration_magnitude = rsw_acceleration_magnitude)
 
 ###########################################################################
-# STILL QUESTION 4B #######################################################
+# RESULTS OF QUESTION 4b #######################################################
 ###########################################################################
 # Extract state history from dynamics simulator
 state_history_b = dynamics_simulator_b.state_history
@@ -204,26 +203,23 @@ fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9, 6))
 fig.suptitle('Propagation with low-thrust RSW acceleration')
 # delta r
 ax1.plot(time_days_b, r_diff_b)
-ax1.set_ylabel('$\Delta r$ [m]')
-# ax1.set_title('Propagation with low-thrust RSW acceleration')
-# ax1.set_yscale('log')
+ax1.set_ylabel(r'$\Delta r$ [m]')
 ax2.plot(time_days_b, r_diff_b)
-ax2.set_ylabel('$\Delta r$ [m]')
-# ax2.set_title('Propagation with low-thrust RSW acceleration')
+ax2.set_ylabel(r'$\Delta r$ [m]')
 ax2.set_yscale('log')
 
 for ax in fig.get_axes():
     ax.set_xlabel('Time [days]')
-    # ax.set_xlim([min(time_days), max(time_days)])
     ax.grid()
 plt.tight_layout()
+plt.savefig('Figures/4_one_arc.png', dpi=130, bbox_inches='tight')
 plt.show()
 
 ###########################################################################
 # RUN CODE FOR QUESTION 4c ################################################
 ###########################################################################
 half_time_epoch = (arrival_epoch_with_buffer - departure_epoch_with_buffer)/2 + departure_epoch_with_buffer
-print(departure_epoch_with_buffer, half_time_epoch, arrival_epoch_with_buffer) # debug print
+print(departure_epoch_with_buffer, half_time_epoch, arrival_epoch_with_buffer)
 
 # Recomputing FIRST ARC until half point
 # input to the propagate_trajectory function
@@ -264,7 +260,6 @@ sensitivity_matrix_history_c2 = variational_equations_solver_c2.sensitivity_matr
 state_history_c2 = variational_equations_solver_c2.state_history
 lambert_history_c2 = get_lambert_arc_history(lambert_arc_ephemeris, state_history_c2)
 
-# I ADDED THIS
 final_epoch_c2 = list(sensitivity_matrix_history_c2.keys())[-1]
 final_state_sensitivity_matrix_c2 = sensitivity_matrix_history_c2[final_epoch_c2]
 
@@ -316,20 +311,17 @@ fig.suptitle('Propagation with low-thrust RSW acceleration')
 # delta r
 ax1.plot(time_days_c1, r_diff_c1)
 ax1.plot(time_days_c2final, r_diff_c2final)
-ax1.set_ylabel('$\Delta r$ [m]')
-# ax1.set_title('Propagation with low-thrust RSW acceleration')
-# ax1.set_yscale('log')
+ax1.set_ylabel(r'$\Delta r$ [m]')
 ax2.plot(time_days_c1, r_diff_c1)
 ax2.plot(time_days_c2final, r_diff_c2final)
-ax2.set_ylabel('$\Delta r$ [m]')
-# ax2.set_title('Propagation with low-thrust RSW acceleration')
+ax2.set_ylabel(r'$\Delta r$ [m]')
 ax2.set_yscale('log')
 
 for ax in fig.get_axes():
     ax.set_xlabel('Time [days]')
-    # ax.set_xlim([min(time_days), max(time_days)])
     ax.grid()
 plt.tight_layout()
+plt.savefig('Figures/4_two_arcs.png', dpi=130, bbox_inches='tight')
 plt.show()
 
 ###########################################################################
@@ -339,7 +331,8 @@ plt.show()
 ###########################################################################
 # 4D MONTECARLO ###########################################################
 ###########################################################################
-# Generate the random thrust accelerations
+# Generate the random thrust accelerations (fixed seed, so that the result can be reproduced)
+np.random.seed(2024)
 standard_deviation_montecarlo = np.linalg.norm(0.2 * rsw_acceleration_magnitude)
 montecarlo_rsw_accelerations = np.column_stack((
     np.random.normal(loc=rsw_acceleration_magnitude[0], scale=standard_deviation_montecarlo, size=1000),
@@ -348,12 +341,13 @@ montecarlo_rsw_accelerations = np.column_stack((
 ))
 montecarlo_rsw_accelerations_secondarc = np.empty_like(montecarlo_rsw_accelerations)
 
-termination_settings = propagation_setup.propagator.time_termination(half_time_epoch, True)
+termination_settings_first_arc = propagation_setup.propagator.time_termination(half_time_epoch, True)
+termination_settings_second_arc = propagation_setup.propagator.time_termination(arrival_epoch_with_buffer)
 
 for i in range(1000):
     dynamics_simulator_loop = propagate_trajectory(
         departure_epoch_with_buffer,
-        termination_settings,
+        termination_settings_first_arc,
         bodies,
         lambert_arc_ephemeris,
         use_perturbations=True,
@@ -371,12 +365,9 @@ for i in range(1000):
     initial_state_correction_loop = [0, 0, 0, 0, 0, 0]
     initial_state_correction_loop = numerical_cartesian_elements_loop[-1, 1:] - lambert_cartesian_elements_loop[-1, 1:]
 
-    # second arc
-    termination_settings = propagation_setup.propagator.time_termination(arrival_epoch_with_buffer)
-
     variational_equations_solver = propagate_variational_equations(
         half_time_epoch,
-        termination_settings,
+        termination_settings_second_arc,
         bodies,
         lambert_arc_ephemeris,
         initial_state_correction=initial_state_correction_loop,
@@ -430,33 +421,30 @@ import matplotlib.ticker as mticker
 from tudatpy.astro import frame_conversion
 
 # PART D.i
-# To assess the quality of the resulting orbits, plot (||p1||+||p2||)/2 (the average thrust level), against ||p1−p(b)|| (the deviation from the initial guess).
+# Average thrust level against the distance from the initial guess
 average_thrust_level_d1 = 0.5*(np.linalg.norm(montecarlo_rsw_accelerations, axis=1) + np.linalg.norm(montecarlo_rsw_accelerations_secondarc, axis=1))[np.argsort(np.linalg.norm(montecarlo_rsw_accelerations - rsw_acceleration_magnitude, axis=1))]
 deviation_from_initial_guess_d1 = np.linalg.norm(montecarlo_rsw_accelerations - rsw_acceleration_magnitude, axis=1)[np.argsort(np.linalg.norm(montecarlo_rsw_accelerations - rsw_acceleration_magnitude, axis=1))]
 
 fig, (ax1) = plt.subplots(1, 1, figsize=(9, 9))
-# fig.suptitle('$||p_1||+||p_2||$ (the average thrust level), against $||p_1 − p^{(b)}||$ (the deviation from the initial guess)')
 # delta r
-ax1.plot(deviation_from_initial_guess_d1, average_thrust_level_d1)
+ax1.plot(deviation_from_initial_guess_d1, average_thrust_level_d1, '.')
 ax1.set_ylabel('Average thrust level $[m/s^2]$')
 ax1.set_xlabel('$||p_1 − p^{(b)}    ||$ $[m/s^2]$')
-# ax1.set_title('(||p1||+||p2||) (the average thrust level), against ||p1−p(b)|| (the deviation from the initial guess)')
-# ax1.set_yscale('log')
 formatter = mticker.ScalarFormatter(useMathText=True)
 formatter.set_scientific(True)
 formatter.set_powerlimits((-4, 4))
 ax1.yaxis.set_major_formatter(formatter)
 
 for ax in fig.get_axes():
-    #ax.set_xlim([min(time_days), max(time_days)])
     ax.grid()
 plt.tight_layout()
+plt.savefig('Figures/4_monte_carlo.png', dpi=130, bbox_inches='tight')
 plt.show()
 
 ###########################################################################
 # 4D.ii ###################################################################
 ###########################################################################
-# Plot the thrust acceleration components as a function of time for the model under (b) and the optimal (lowest ||p1||+||p2||) found here.
+# Thrust components over time: question b against the lowest thrust found
 
 # finding index of (lowest ||p1||+||p2||)
 opt_index = np.argmin(np.linalg.norm(montecarlo_rsw_accelerations, axis=1) + np.linalg.norm(montecarlo_rsw_accelerations_secondarc, axis=1))
@@ -525,6 +513,15 @@ time_days_d2second = [t / constants.JULIAN_DAY - departure_epoch_with_buffer / c
 r_diff_d2first = np.linalg.norm(numerical_cartesian_elements_d2_first[:,1:4]-lambert_cartesian_elements_d2_first[:,1:4], axis=1)
 r_diff_d2second = np.linalg.norm(numerical_cartesian_elements_d2_second[:, 1:4] - lambert_cartesian_elements_d2_second[:, 1:4], axis=1)
 
+print('Distance from the target at arrival [km]')
+print('  one arc:', r_diff_b[-1] / 1e3)
+print('  two arcs:', r_diff_c2final[-1] / 1e3)
+print('  two arcs, lowest thrust found:', r_diff_d2second[-1] / 1e3)
+print('Average thrust acceleration [m/s^2]')
+print('  one arc:', np.linalg.norm(rsw_acceleration_magnitude))
+print('  two arcs:', 0.5 * (np.linalg.norm(rsw_acceleration_magnitude) + np.linalg.norm(rsw_acceleration_magnitude_c2)))
+print('  two arcs, lowest thrust found:', np.min(average_thrust_level_d1))
+
 ###########################################################################
 # PLOT 4DII SAFETY CHECK ##################################################
 ###########################################################################
@@ -534,20 +531,17 @@ fig.suptitle('Propagation with low-thrust RSW acceleration OPTIMAL (lowest ||p1|
 # delta r
 ax1.plot(time_days_d2first, r_diff_d2first)
 ax1.plot(time_days_d2second, r_diff_d2second)
-ax1.set_ylabel('$\Delta r$ [m]')
-#ax1.set_title('Propagation with low-thrust RSW acceleration')
-# ax1.set_yscale('log')
+ax1.set_ylabel(r'$\Delta r$ [m]')
 ax2.plot(time_days_d2first, r_diff_d2first)
 ax2.plot(time_days_d2second, r_diff_d2second)
-ax2.set_ylabel('$\Delta r$ [m]')
-#ax2.set_title('Propagation with low-thrust RSW acceleration')
+ax2.set_ylabel(r'$\Delta r$ [m]')
 ax2.set_yscale('log')
 
 for ax in fig.get_axes():
     ax.set_xlabel('Time [days]')
-    #ax.set_xlim([min(time_days), max(time_days)])
     ax.grid()
 plt.tight_layout()
+plt.savefig('Figures/4_lowest_thrust.png', dpi=130, bbox_inches='tight')
 plt.show()
 
 ###########################################################################
@@ -555,7 +549,6 @@ plt.show()
 ###########################################################################
 length_of_initial = len(state_history_b)
 xyz_components_d2_initial_rsw = np.zeros((length_of_initial, 3))  # nx3 matrix
-# for each row (1,3) * (3,3) output is a 1,3
 xyz_components_d2_optimal_rsw_first = np.zeros((len(state_history_d2_first.keys()), 3))
 xyz_components_d2_optimal_rsw_second = np.zeros((len(state_history_d2_second.keys()), 3))
 
@@ -574,7 +567,6 @@ for i in range(len(list(state_history_d2_second.keys()))):
         cartesian_states_d2second_for_d2plot[i]) @ optimum_rsw_acceleration_magnitude_2
 
 fig, (ax1, ax2, ax3) = plt.subplots(3, 1, figsize=(9, 6), sharex=True)
-# fig.suptitle('Thrust acceleration components as a function of time for the model\nunder under part(b) and the optimal (lowest $||p_1||+||p_2||$) found')
 # xyz plot
 ax1.plot(time_days_b, xyz_components_d2_initial_rsw[:, 0], label='Model under b point')
 ax1.plot(time_days_d2first, xyz_components_d2_optimal_rsw_first[:, 0], label='Optimal 1st arc', linestyle='--')
@@ -592,10 +584,8 @@ ax3.plot(time_days_d2second, xyz_components_d2_optimal_rsw_second[:, 2])
 ax3.set_ylabel('$z$ component $[m/s^2]$')
 ax3.set_xlabel('Time [days]')
 for ax in fig.get_axes():
-    # ax.set_xlabel('Time [days]')
-    # ax.set_xlim([min(time_days), max(time_days)])
     ax.grid()
-# plt.tight_layout()
 # Adding a single legend to the figure. Adjust the position as necessary.
 fig.legend(loc='upper center', bbox_to_anchor=(0.5, 0.05), ncol=3, frameon=False)
+plt.savefig('Figures/4_thrust_components.png', dpi=130, bbox_inches='tight')
 plt.show()

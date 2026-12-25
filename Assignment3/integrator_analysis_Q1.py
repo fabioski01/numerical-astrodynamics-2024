@@ -1,6 +1,6 @@
 '''
 Copyright (c) 2010-2020, Delft University of Technology
-All rigths reserved
+All rights reserved
 
 This file is part of the Tudat. Redistribution and use in source and
 binary forms, with or without modification, are permitted exclusively
@@ -9,16 +9,15 @@ a copy of the license with this file. If not, please or visit:
 http://tudat.tudelft.nl/LICENSE.
 '''
 
-import os
+# Integration error of a fixed-step RKF7(8) against the Kepler orbit, for different step sizes.
+
 from integrator_analysis_helper_functions import *
 import matplotlib.pyplot as plt
 import numpy as np
 
-current_directory = os.getcwd( )
-
 # Load spice kernels.
 spice.load_standard_kernels( )
-spice.load_kernel( current_directory + "/juice_mat_crema_5_1_150lb_v01.bsp" );
+spice.load_kernel("../data/juice_mat_crema_5_1_150lb_v01.bsp")
 
 # Create the bodies for the numerical simulation
 bodies = create_bodies( )
@@ -40,7 +39,7 @@ for current_phase in range(len(central_bodies_per_phase)):  # first Callisto fly
     current_phase_start_time = initial_times_per_phase[current_phase]
     current_phase_end_time = current_phase_start_time + propagation_times_per_phase[current_phase]
 
-    # Define current centra
+    # Define current central body
     current_central_body = central_bodies_per_phase[current_phase]
 
     # Retrieve JUICE initial state
@@ -78,8 +77,7 @@ for current_phase in range(len(central_bodies_per_phase)):  # first Callisto fly
             current_phase_start_time,
             integrator_settings,
             termination_settings,
-            # output_variables=dependent_variables_to_save
-        )  # swapped system_initial_state, departure_epoch, fixed_step_size, termination_settings
+        )
 
         # Propagate dynamics
         dynamics_simulator = numerical_simulation.create_dynamics_simulator(
@@ -121,6 +119,8 @@ for current_phase in range(len(central_bodies_per_phase)):  # first Callisto fly
     ax_max.set_ylabel('Maximum Error [m]')
     ax_max.set_xticks(step_sizes)
     ax_max.get_xaxis().set_major_formatter(plt.FuncFormatter(lambda x, _: f'{int(x)}'))
-    ax_max.grid(True, ls="--")  # which="both",
+    ax_max.grid(True, ls="--")
 
+fig.savefig('Figures/1_error_over_time.png', dpi=130)
+fig_max.savefig('Figures/1_max_error.png', dpi=130)
 plt.show()
