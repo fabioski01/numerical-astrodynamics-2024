@@ -1,6 +1,6 @@
 '''
 Copyright (c) 2010-2020, Delft University of Technology
-All rigths reserved
+All rights reserved
 
 This file is part of the Tudat. Redistribution and use in source and
 binary forms, with or without modification, are permitted exclusively
@@ -9,8 +9,10 @@ a copy of the license with this file. If not, please or visit:
 http://tudat.tudelft.nl/LICENSE.
 '''
 
+# Effect of the perturbations on the transfer, for different start and end times.
+
 from interplanetary_transfer_helper_functions import *
-import numpy as np # I added this
+import numpy as np
 from tudatpy.util import result2array
 from matplotlib import pyplot as plt
 
@@ -37,26 +39,8 @@ case_ii: The initial and final propagation time shifted forward and backward in 
 case_iii: The initial and final propagation time shifted forward and backward in time, respectively, by ∆t such that we start/end on the sphere of influence
 
 """
-# List cases to iterate over. STUDENT NOTE: feel free to modify if you see fit
+# List cases to iterate over.
 cases = ['case_i', 'case_ii', 'case_iii']
-
-# Run propagation for each of cases i-iii
-# for case in cases:
-#     # Define the initial and final propagation time for the current case
-#     departure_epoch_with_buffer = departure_epoch + 3600
-#     arrival_epoch_with_buffer = arrival_epoch - 3600
-#
-#     # Perform propagation
-#     termination_settings = propagation_setup.propagator.time_termination(arrival_epoch)
-#     dynamics_simulator = propagate_trajectory(departure_epoch, termination_settings, bodies, lambert_arc_ephemeris,
-#                                               use_perturbations=True)
-#     write_propagation_results_to_file(
-#         dynamics_simulator, lambert_arc_ephemeris, "Q2a_" + str(cases.index(case)), output_directory)
-#     if case == 'case_i':
-#
-#     # For case ii, run propagation forward and backward from mid-point
-#     if case == 'case_ii':
-#         #askm
 
 
 ###########################################################################
@@ -67,9 +51,6 @@ cases = ['case_i', 'case_ii', 'case_iii']
 termination_settings = propagation_setup.propagator.time_termination( arrival_epoch )
 dynamics_simulator = propagate_trajectory( departure_epoch, termination_settings, bodies, lambert_arc_ephemeris, use_perturbations = True)
 
-# # Write results to file
-# write_propagation_results_to_file(
-#     dynamics_simulator, lambert_arc_ephemeris, "Q1",output_directory)
 
 # Extract state history from dynamics simulator
 state_history = dynamics_simulator.state_history
@@ -83,14 +64,10 @@ lambert_cartesian_elements = result2array(lambert_history)
 # for plotting
 dependent_variables = dynamics_simulator.dependent_variable_history
 # Extract time and Kepler elements from dependent variables
-#kepler_elements = np.vstack(list(dependent_variables.values()))
 time = dependent_variables.keys()
 time_days = [t / constants.JULIAN_DAY - departure_epoch / constants.JULIAN_DAY for t in time]
 
 ### CALCULATE DELTA R
-# x_pos_diff = numerical_cartesian_elements[:, 1] - lambert_cartesian_elements[:,1]
-# y_pos_diff = numerical_cartesian_elements[:, 2] - lambert_cartesian_elements[:,2]
-# z_pos_diff = (numerical_cartesian_elements[:, 3]) - lambert_cartesian_elements[:,3]
 r_diff = np.linalg.norm(numerical_cartesian_elements[:,1:4]-lambert_cartesian_elements[:,1:4], axis=1)
 
 v_diff = np.linalg.norm(numerical_cartesian_elements[:,4:7]-lambert_cartesian_elements[:,4:7], axis=1)
@@ -100,34 +77,33 @@ v_diff = np.linalg.norm(numerical_cartesian_elements[:,4:7]-lambert_cartesian_el
 positions_sc_sun = lambert_cartesian_elements[:,1:4]
 acceleration_comput_lambert = np.empty(positions_sc_sun.shape, dtype=np.float64)
 
-acceleration_comput_norm_squared = (np.linalg.norm(positions_sc_sun, axis=1))**3
-acceleration_comput_norm_squared = acceleration_comput_norm_squared.reshape(-1, 1)
+distance_sun_cubed = (np.linalg.norm(positions_sc_sun, axis=1))**3
+distance_sun_cubed = distance_sun_cubed.reshape(-1, 1)
 mu_sun = bodies.get("Sun").gravitational_parameter
 
-acceleration_comput_lambert = (mu_sun/acceleration_comput_norm_squared)*positions_sc_sun
+acceleration_comput_lambert = -(mu_sun/distance_sun_cubed)*positions_sc_sun
 
 # acceleration from dependent variables
 dependent_variables_in_array = result2array(dependent_variables)
 a_diff = np.linalg.norm(dependent_variables_in_array[:,12:15]-acceleration_comput_lambert[:], axis=1)
 
 fig, (ax1, ax2, ax3) = plt.subplots(3, 1, figsize=(9, 9))
-#fig.suptitle('difference between numerical and lambert Cartesian elements
 # delta r
 ax1.plot(time_days, r_diff)
-ax1.set_ylabel('$\Delta r$')
+ax1.set_ylabel(r'$\Delta r$')
 ax1.set_title('Case i [m]')
 # delta v
 ax2.plot(time_days, v_diff)
-ax2.set_ylabel('$\Delta v$')
+ax2.set_ylabel(r'$\Delta v$')
 # delta a
 ax3.plot(time_days, a_diff)
-ax3.set_ylabel('$\Delta a$')
+ax3.set_ylabel(r'$\Delta a$')
 
 for ax in fig.get_axes():
     ax.set_xlabel('Time [days]')
-    #ax.set_xlim([min(time_days), max(time_days)])
     ax.grid()
 plt.tight_layout()
+plt.savefig('Figures/2_case_i.png', dpi=130, bbox_inches='tight')
 plt.show()
 
 write_propagation_results_to_file(
@@ -146,9 +122,6 @@ arrival_epoch_with_buffer = arrival_epoch - 3600
 termination_settings_2 = propagation_setup.propagator.time_termination( arrival_epoch_with_buffer )
 dynamics_simulator_2 = propagate_trajectory( departure_epoch_with_buffer, termination_settings_2, bodies, lambert_arc_ephemeris, use_perturbations = True)
 
-# # Write results to file
-# write_propagation_results_to_file(
-#     dynamics_simulator, lambert_arc_ephemeris, "Q1",output_directory)
 
 # Extract state history from dynamics simulator
 state_history_2 = dynamics_simulator_2.state_history
@@ -162,14 +135,10 @@ lambert_cartesian_elements_2 = result2array(lambert_history_2)
 # for plotting
 dependent_variables_2 = dynamics_simulator_2.dependent_variable_history
 # Extract time and Kepler elements from dependent variables
-#kepler_elements = np.vstack(list(dependent_variables.values()))
 time_2 = dependent_variables_2.keys()
 time_days_2 = [t / constants.JULIAN_DAY - departure_epoch_with_buffer / constants.JULIAN_DAY for t in time_2]
 
 ### CALCULATE DELTA R
-# x_pos_diff = numerical_cartesian_elements[:, 1] - lambert_cartesian_elements[:,1]
-# y_pos_diff = numerical_cartesian_elements[:, 2] - lambert_cartesian_elements[:,2]
-# z_pos_diff = (numerical_cartesian_elements[:, 3]) - lambert_cartesian_elements[:,3]
 r_diff_2 = np.linalg.norm(numerical_cartesian_elements_2[:,1:4]-lambert_cartesian_elements_2[:,1:4], axis=1)
 
 v_diff_2 = np.linalg.norm(numerical_cartesian_elements_2[:,4:7]-lambert_cartesian_elements_2[:,4:7], axis=1)
@@ -179,34 +148,33 @@ v_diff_2 = np.linalg.norm(numerical_cartesian_elements_2[:,4:7]-lambert_cartesia
 positions_sc_sun_2 = lambert_cartesian_elements_2[:,1:4]
 acceleration_comput_lambert_2 = np.empty(positions_sc_sun_2.shape, dtype=np.float64)
 
-acceleration_comput_norm_squared_2 = (np.linalg.norm(positions_sc_sun_2, axis=1))**3
-acceleration_comput_norm_squared_2 = acceleration_comput_norm_squared_2.reshape(-1, 1)
+distance_sun_cubed_2 = (np.linalg.norm(positions_sc_sun_2, axis=1))**3
+distance_sun_cubed_2 = distance_sun_cubed_2.reshape(-1, 1)
 mu_sun = bodies.get("Sun").gravitational_parameter
 
-acceleration_comput_lambert_2 = (mu_sun/acceleration_comput_norm_squared_2)*positions_sc_sun_2
+acceleration_comput_lambert_2 = -(mu_sun/distance_sun_cubed_2)*positions_sc_sun_2
 
 # acceleration from dependent variables
 dependent_variables_in_array_2 = result2array(dependent_variables_2)
 a_diff_2 = np.linalg.norm(dependent_variables_in_array_2[:,12:15]-acceleration_comput_lambert_2[:], axis=1)
 
 fig, (ax1, ax2, ax3) = plt.subplots(3, 1, figsize=(9, 9))
-#fig.suptitle('difference between numerical and lambert Cartesian elements
 # delta r
 ax1.plot(time_days_2, r_diff_2)
-ax1.set_ylabel('$\Delta r$')
-ax1.set_title('Case i [m]')
+ax1.set_ylabel(r'$\Delta r$')
+ax1.set_title('Case ii [m]')
 # delta v
 ax2.plot(time_days_2, v_diff_2)
-ax2.set_ylabel('$\Delta v$')
+ax2.set_ylabel(r'$\Delta v$')
 # delta a
 ax3.plot(time_days_2, a_diff_2)
-ax3.set_ylabel('$\Delta a$')
+ax3.set_ylabel(r'$\Delta a$')
 
 for ax in fig.get_axes():
     ax.set_xlabel('Time [days]')
-    #ax.set_xlim([min(time_days), max(time_days)])
     ax.grid()
 plt.tight_layout()
+plt.savefig('Figures/2_case_ii.png', dpi=130, bbox_inches='tight')
 plt.show()
 
 write_propagation_results_to_file(
@@ -234,10 +202,6 @@ earth_soi = (a_earth *
              (bodies.get_body('Earth').mass /
               bodies.get_body('Sun').mass)**0.4)
 
-# earth_eph = environment_setup.create_body_ephemeris(
-#     environment_setup.ephemeris.keplerian(
-#         earth_initial_kep, departure_epoch, mu_sun), 'Earth')
-# earth_cartesian = np.asarray([earth_eph.cartesian_state(t) for t in time])
 earth_cartesian = np.vstack([spice.get_body_cartesian_state_at_epoch(
         target_body_name="Earth",
         observer_body_name="Sun",
@@ -257,7 +221,6 @@ for i in range(len(time)):
             lambert_arc_cartesian[i, 1:4]) > earth_soi:
         flag_earth = i
         break
-#delta_start = time[flag_earth] - time[0]
 departure_epoch_3 = dependent_variables_in_array[flag_earth, 0]
 
 ############# FOR ARRIVAL AT SOI OF VENUS
@@ -267,7 +230,7 @@ termination_variable = propagation_setup.dependent_variable.altitude( "Spacecraf
 # Create altitude-based termination setting
 altitude_termination_settings = propagation_setup.propagator.dependent_variable_termination(
   dependent_variable_settings = termination_variable,
-  limit_value = 616000E3-6051.8E3, # Venus R_SOI is 1,011,000 km - venus radius of 6051.8km
+  limit_value = 616000E3-6051.8E3, # Venus sphere of influence (616,000 km) minus its radius (6051.8 km)
   use_as_lower_limit = True)
 
 # Set cpu termination time
@@ -287,19 +250,13 @@ termination_settings_list = [altitude_termination_settings, cpu_termination_sett
 termination_settings_3 = propagation_setup.propagator.hybrid_termination( termination_settings_list, fulfill_single_condition = True )
 
 
-
 #################
 # Define the initial and final propagation time for the current case
-departure_epoch_with_buffer3 = departure_epoch_3 #something so that it starts ON the SOI of Earth
-# arrival_epoch_with_buffer = arrival_epoch #something so that it ends ON the SOI of Venus
+departure_epoch_with_buffer3 = departure_epoch_3  # start on the sphere of influence of Earth
 
 # Create propagation settings and propagate dynamics
-#termination_settings = propagation_setup.propagator.time_termination( arrival_epoch_with_buffer )
 dynamics_simulator_3 = propagate_trajectory( departure_epoch_with_buffer3, termination_settings_3, bodies, lambert_arc_ephemeris, use_perturbations = True)
 
-# # Write results to file
-# write_propagation_results_to_file(
-#     dynamics_simulator, lambert_arc_ephemeris, "Q1",output_directory)
 
 # Extract state history from dynamics simulator
 state_history_3 = dynamics_simulator_3.state_history
@@ -322,42 +279,39 @@ r_diff_3 = np.linalg.norm(numerical_cartesian_elements_3[:,1:4]-lambert_cartesia
 
 v_diff_3 = np.linalg.norm(numerical_cartesian_elements_3[:,4:7]-lambert_cartesian_elements_3[:,4:7], axis=1)
 
-# a_diff =
 # getting acceleration
 # acceleration from lambert
 positions_sc_sun_3 = lambert_cartesian_elements_3[:,1:4]
 acceleration_comput_lambert_3 = np.empty(positions_sc_sun_3.shape, dtype=np.float64)
 
-acceleration_comput_norm_squared_3 = (np.linalg.norm(positions_sc_sun_3, axis=1))**3
-acceleration_comput_norm_squared_3 = acceleration_comput_norm_squared_3.reshape(-1, 1)
+distance_sun_cubed_3 = (np.linalg.norm(positions_sc_sun_3, axis=1))**3
+distance_sun_cubed_3 = distance_sun_cubed_3.reshape(-1, 1)
 mu_sun = bodies.get("Sun").gravitational_parameter
 
-acceleration_comput_lambert_3 = (mu_sun/acceleration_comput_norm_squared_3)*positions_sc_sun_3
+acceleration_comput_lambert_3 = -(mu_sun/distance_sun_cubed_3)*positions_sc_sun_3
 
 # acceleration from dependent variables
 dependent_variables_in_array_3 = result2array(dependent_variables_3)
 a_diff_3 = np.linalg.norm(dependent_variables_in_array_3[:,12:15]-acceleration_comput_lambert_3[:], axis=1)
 
 
-
 fig, (ax1, ax2, ax3) = plt.subplots(3, 1, figsize=(9, 9))
-#fig.suptitle('difference between numerical and lambert Cartesian elements
 # delta r
 ax1.plot(time_days_3, r_diff_3)
-ax1.set_ylabel('$\Delta r$')
+ax1.set_ylabel(r'$\Delta r$')
 ax1.set_title('Case iii [m]')
 # delta v
 ax2.plot(time_days_3, v_diff_3)
-ax2.set_ylabel('$\Delta v$')
+ax2.set_ylabel(r'$\Delta v$')
 # delta a
 ax3.plot(time_days_3, a_diff_3)
-ax3.set_ylabel('$\Delta a$')
+ax3.set_ylabel(r'$\Delta a$')
 
 for ax in fig.get_axes():
     ax.set_xlabel('Time [days]')
-    #ax.set_xlim([min(time_days), max(time_days)])
     ax.grid()
 plt.tight_layout()
+plt.savefig('Figures/2_case_iii.png', dpi=130, bbox_inches='tight')
 plt.show()
 
 write_propagation_results_to_file(
@@ -366,55 +320,48 @@ write_propagation_results_to_file(
 
 ######## PLOTTING EVERYTHING TOGETHER
 fig, ((ax1, ax4, ax7),(ax2, ax5, ax8),(ax3, ax6, ax9)) = plt.subplots(3, 3, figsize=(9, 9))
-#fig.suptitle('difference between numerical and lambert Cartesian elements
 # CASE I
 # delta r
 ax1.plot(time_days, r_diff)
-ax1.set_ylabel('$\Delta r [m]$')
+ax1.set_ylabel(r'$\Delta r [m]$')
 ax1.set_title('Case i')
 ax1.set_yscale('log')
 # delta v
 ax2.plot(time_days, v_diff)
-ax2.set_ylabel('$\Delta v [m/s]$')
+ax2.set_ylabel(r'$\Delta v [m/s]$')
 ax2.set_yscale('log')
 # delta a
 ax3.plot(time_days, a_diff)
-ax3.set_ylabel('$\Delta a [m/s^2]$')
+ax3.set_ylabel(r'$\Delta a [m/s^2]$')
 ax3.set_yscale('log')
 # CASE II
 # delta r
 ax4.plot(time_days_2, r_diff_2)
-#ax4.set_ylabel('$\Delta r [m]$')
 ax4.set_title('Case ii')
 ax4.set_yscale('log')
 # delta v
 ax5.plot(time_days_2, v_diff_2)
 ax5.set_yscale('log')
-#ax5.set_ylabel('$\Delta v [m/s]$')
 # delta a
 ax6.plot(time_days_2, a_diff_2)
 ax6.set_yscale('log')
-#ax6.set_ylabel('$\Delta a [m/s^2]$')
 # CASE III
 # delta r
 ax7.plot(time_days_3, r_diff_3)
 ax7.set_yscale('log')
-#ax7.set_ylabel('$\Delta r [m]$')
 ax7.set_title('Case iii')
 # delta v
 ax8.plot(time_days_3, v_diff_3)
 ax8.set_yscale('log')
-#ax8.set_ylabel('$\Delta v [m/s]$')
 # delta a
 ax9.plot(time_days_3, a_diff_3)
 ax9.set_yscale('log')
-#ax9.set_ylabel('$\Delta a [m/s^2]$')
 
 for ax in fig.get_axes():
     ax.set_xlabel('Time [days]')
-    #ax.set_xlim([min(time_days), max(time_days)])
     ax.grid()
 plt.tight_layout()
+plt.savefig('Figures/2_all_cases.png', dpi=130, bbox_inches='tight')
 plt.show()
 
 ################################################################
@@ -432,9 +379,6 @@ termination_settings_2b = propagation_setup.propagator.non_sequential_terminatio
 
 dynamics_simulator_2b = propagate_trajectory(departure_epoch_2b, termination_settings_2b, bodies, lambert_arc_ephemeris, use_perturbations = True)
 
-# # Write results to file
-# write_propagation_results_to_file(
-#     dynamics_simulator, lambert_arc_ephemeris, "Q1",output_directory)
 
 # Extract state history from dynamics simulator
 state_history_2b = dynamics_simulator_2b.state_history
@@ -448,14 +392,10 @@ lambert_cartesian_elements_2b = result2array(lambert_history_2b)
 # for plotting
 dependent_variables_2b = dynamics_simulator_2b.dependent_variable_history
 # Extract time and Kepler elements from dependent variables
-#kepler_elements = np.vstack(list(dependent_variables.values()))
 time_2b = dependent_variables_2b.keys()
 time_days_2b = [t / constants.JULIAN_DAY - departure_epoch_with_buffer / constants.JULIAN_DAY for t in time_2b]
 
 ### CALCULATE DELTA R
-# x_pos_diff = numerical_cartesian_elements[:, 1] - lambert_cartesian_elements[:,1]
-# y_pos_diff = numerical_cartesian_elements[:, 2] - lambert_cartesian_elements[:,2]
-# z_pos_diff = (numerical_cartesian_elements[:, 3]) - lambert_cartesian_elements[:,3]
 r_diff_2b = np.linalg.norm(numerical_cartesian_elements_2b[:,1:4]-lambert_cartesian_elements_2b[:,1:4], axis=1)
 
 v_diff_2b = np.linalg.norm(numerical_cartesian_elements_2b[:,4:7]-lambert_cartesian_elements_2b[:,4:7], axis=1)
@@ -465,34 +405,33 @@ v_diff_2b = np.linalg.norm(numerical_cartesian_elements_2b[:,4:7]-lambert_cartes
 positions_sc_sun_2b = lambert_cartesian_elements_2b[:,1:4]
 acceleration_comput_lambert_2b = np.empty(positions_sc_sun_2b.shape, dtype=np.float64)
 
-acceleration_comput_norm_squared_2b = (np.linalg.norm(positions_sc_sun_2b, axis=1))**3
-acceleration_comput_norm_squared_2b = acceleration_comput_norm_squared_2b.reshape(-1, 1)
+distance_sun_cubed_2b = (np.linalg.norm(positions_sc_sun_2b, axis=1))**3
+distance_sun_cubed_2b = distance_sun_cubed_2b.reshape(-1, 1)
 
 mu_sun = bodies.get("Sun").gravitational_parameter
-acceleration_comput_lambert_2b = (mu_sun/acceleration_comput_norm_squared_2b)*positions_sc_sun_2b
+acceleration_comput_lambert_2b = -(mu_sun/distance_sun_cubed_2b)*positions_sc_sun_2b
 # acceleration from dependent variables
 dependent_variables_in_array_2b = result2array(dependent_variables_2b)
 a_diff_2b = np.linalg.norm(dependent_variables_in_array_2b[:,12:15]-acceleration_comput_lambert_2b[:], axis=1)
 
 fig, (ax1, ax2, ax3) = plt.subplots(3, 1, figsize=(9, 9))
-#fig.suptitle('difference between numerical and lambert Cartesian elements
 # delta r
 ax1.plot(time_days_2b, r_diff_2b)
-ax1.set_ylabel('$\Delta r [m]$')
+ax1.set_ylabel(r'$\Delta r [m]$')
 ax1.set_title('Case ii,b')
 ax1.set_yscale('log')
 # delta v
 ax2.plot(time_days_2b, v_diff_2b)
-ax2.set_ylabel('$\Delta v [m/s]$')
+ax2.set_ylabel(r'$\Delta v [m/s]$')
 ax2.set_yscale('log')
 # delta a
 ax3.plot(time_days_2b, a_diff_2b)
-ax3.set_ylabel('$\Delta a [m/s^2]$')
+ax3.set_ylabel(r'$\Delta a [m/s^2]$')
 ax3.set_yscale('log')
 
 for ax in fig.get_axes():
     ax.set_xlabel('Time [days]')
-    #ax.set_xlim([min(time_days), max(time_days)])
     ax.grid()
 plt.tight_layout()
+plt.savefig('Figures/2_from_midpoint.png', dpi=130, bbox_inches='tight')
 plt.show()

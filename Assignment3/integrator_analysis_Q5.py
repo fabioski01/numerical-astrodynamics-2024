@@ -1,6 +1,6 @@
 '''
 Copyright (c) 2010-2020, Delft University of Technology
-All rigths reserved
+All rights reserved
 
 This file is part of the Tudat. Redistribution and use in source and
 binary forms, with or without modification, are permitted exclusively
@@ -9,17 +9,15 @@ a copy of the license with this file. If not, please or visit:
 http://tudat.tudelft.nl/LICENSE.
 '''
 
-import os
+# Local truncation error of RKF7(8) and Euler, computed and theoretical.
 
 import numpy as np
 
 from integrator_analysis_helper_functions import *
 import matplotlib.pyplot as plt
 import math
-current_directory = os.getcwd()
-
 spice.load_standard_kernels()
-spice.load_kernel(current_directory + "/juice_mat_crema_5_1_150lb_v01.bsp")
+spice.load_kernel("../data/juice_mat_crema_5_1_150lb_v01.bsp")
 
 bodies = create_bodies()
 
@@ -134,7 +132,7 @@ time_rkf = [i*600/3600 for i in range(20)]
 ##############################################
 ### PART A ###################################
 ##############################################
-# Plot ||Kr(t)|| as a function of time, with Kr being the first three entries of the vector K.
+# Computed ||Kr(t)||, the first three entries of K
 plt.figure()
 plt.title(r'$\| \mathbf{K_r}\|$ as a function of time')
 
@@ -142,22 +140,24 @@ plt.plot(time_rkf, norm_K_RKF)
 plt.xlabel('Time [hr]')
 plt.ylabel(r'$\| \mathbf{K_r}\|$ [m/$s^8$]')
 plt.grid()
+plt.savefig('Figures/5_computed.png', dpi=130)
 
 ##############################################
 ### PART B ###################################
 ##############################################
-# Derive and plot the theoretical value of ||Kr(t)|| for each point along the orbit.
+# Theoretical ||Kr(t)|| along the orbit
 plt.figure()
 plt.title(r'Theoretical value of $\| \mathbf{K_r}\|$ as a function of time')
-plt.plot(time_rkf, norm_K_Euler)
+plt.plot(time_rkf, norm_K_RKF_theory)
 plt.xlabel('Time [hr]')
-plt.ylabel(r'$\| \mathbf{K_r}\|$ [m/$s^2$]')
+plt.ylabel(r'$\| \mathbf{K_r}\|$ [m/$s^8$]')
 plt.grid()
+plt.savefig('Figures/5_theoretical.png', dpi=130)
 
 ##############################################
 ### PART C ###################################
 ##############################################
-# # Plot both the theoretical and numerical values (computed w.r.t. the analytical solution) of ||Kr(t)|| as a function of time.
+# Plot both the theoretical and numerical values (computed w.r.t. the analytical solution) of ||Kr(t)|| as a function of time.
 
 # Create a figure and a set of subplots
 fig, axes = plt.subplots(nrows=1, ncols=2, figsize=(12, 7))
@@ -181,14 +181,8 @@ axes[1].legend()
 axes[1].set_title('Euler')
 axes[1].grid()
 
+fig.savefig('Figures/5_comparison.png', dpi=130)
 plt.show()
 
 ##############################################
 ### PART D ###################################
-##############################################
-# plt.figure()
-# plt.plot(time_rkf, norm_K_RKF-norm_K_RKF_theory)
-# plt.plot(time_rkf, difference_RKF)
-# plt.figure()
-# plt.plot(time_rkf, norm_K_Euler-norm_K_Euler_theory)
-# plt.plot(time_rkf, difference_Euler)

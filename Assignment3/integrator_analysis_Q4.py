@@ -1,6 +1,6 @@
 '''
 Copyright (c) 2010-2020, Delft University of Technology
-All rigths reserved
+All rights reserved
 
 This file is part of the Tudat. Redistribution and use in source and
 binary forms, with or without modification, are permitted exclusively
@@ -9,7 +9,7 @@ a copy of the license with this file. If not, please or visit:
 http://tudat.tudelft.nl/LICENSE.
 '''
 
-import os
+# Comparison of six integrators: accuracy against number of function evaluations.
 
 from integrator_analysis_helper_functions import *
 import matplotlib.pyplot as plt
@@ -30,11 +30,9 @@ def dat_to_array(name):
 
     return array
 
-current_directory = os.getcwd()
-
 # Load spice kernels.
 spice.load_standard_kernels()
-spice.load_kernel(current_directory + "/juice_mat_crema_5_1_150lb_v01.bsp")
+spice.load_kernel("../data/juice_mat_crema_5_1_150lb_v01.bsp")
 
 # Create the bodies for the numerical simulation
 bodies = create_bodies()
@@ -49,7 +47,7 @@ dt_GCO500 = 64.0 # GANYMEDE
 lagrange_interp_order = 8
 ref_dt_list = [dt_flyby, dt_GCO500]
 
-# overview of the different integrator performances, and assess -for each phasewhich option would be the most suitable from a performance point of view. For this question, use six different integrators:
+# Integrators compared for each phase:
 # • Variable step RKF4(5)
 # • Variable step RKF5(6)
 # • Variable step RKF7(8)
@@ -455,14 +453,15 @@ for current_phase in range(len(central_bodies_per_phase)):
     ax_diff.set_yscale('log')
     ax_diff.set_xscale('log')
 
+plt.savefig('Figures/4_integrator_comparison.png', dpi=130, bbox_inches='tight')
 plt.show()
 
 ##############################################
 ### PART Ci ##################################
 ##############################################
 
-# Integrator choice for orbit phase: Fixed Step RFK7(8) - RK(8)
-# Integrator choice for flyby phase: Variable Step RFK78
+# Integrator choice for orbit phase: Fixed Step RKF7(8) - RK(8)
+# Integrator choice for flyby phase: Variable Step RKF56
 # Create figure and axes for subplots
 fig_diff, axes_diff = plt.subplots(nrows=1, ncols=2, figsize=(12, 7))
 fig_diff.suptitle(
@@ -486,7 +485,7 @@ for current_phase in range(len(central_bodies_per_phase)):
 
     ax_diff.axhline(y=1, color='r', linestyle='--')
 
-    if current_central_body == 'Callisto':  # Callisto flyby with variable RKF78
+    if current_central_body == 'Callisto':  # Callisto flyby with variable RKF56
         order_variable = 56  # Specific order variable [45, 56, 78]
         specific_list = integration_tolerances
     elif current_central_body == 'Ganymede':  # Ganymede GCO500 with fixed RKF78 (RK8)
@@ -496,7 +495,6 @@ for current_phase in range(len(central_bodies_per_phase)):
     # Fixed step size - only plot RKF8 on Ganymede plot
     if current_central_body == 'Ganymede':  # Specific order for fixed [4,6,8] ([45, 56, 78] is later)
         for ii, step_size in enumerate(step_sizes):  # step_sizes = [16, 32, 64, 128, 256, 512]
-            # for ii, step_or_tol in enumerate(specific_list):
             file_output_identifier = (
                 f'SimulationOutput/Q4_step_size_index_{ii}_phase_index{current_phase}_rk{order_fixed}_benchmark_difference.dat')
             data = dat_to_array(file_output_identifier)
@@ -505,14 +503,14 @@ for current_phase in range(len(central_bodies_per_phase)):
             upper_time_limit = time[-1] - 3 * ref_dt
             data_accepted = data[(data[:, 0] > lower_time_limit) & (data[:, 0] < upper_time_limit)]
             error = np.linalg.norm(data_accepted[:, 1:4], axis=1)
-            max_error[2, ii] = np.max(error)  # Index 2 is arbitrary here for storage
+            max_error[2, ii] = np.max(error)
 
         plot_ganym_funcnumb.append(fun_eval_number[2])
         plot_ganym_maxerr.append(max_error[2])
         ax_diff.plot(fun_eval_number[2], max_error[2], label=f'Fixed Step RK{order_fixed}', linestyle='dotted',
                      marker='o')
 
-    # Variable step size - only plot RK78 on Callisto plot
+    # Variable step size - only plot RKF56 on Callisto plot
     if current_central_body == 'Callisto':  # [45, 56, 78]
         for ii in range(
                 len(integration_tolerances)):  # integration_tolerances = [1.0E-14, 1.0E-12, 1.0E-10, 1.0E-8, 1.0E-6]
@@ -524,7 +522,7 @@ for current_phase in range(len(central_bodies_per_phase)):
             upper_time_limit = time[-1] - 3 * ref_dt
             data_accepted = data[(data[:, 0] > lower_time_limit) & (data[:, 0] < upper_time_limit)]
             error = np.linalg.norm(data_accepted[:, 1:4], axis=1)
-            max_error[4, ii] = np.max(error)  # Index 5 is arbitrary here for storage
+            max_error[4, ii] = np.max(error)
         plot_calli_funcnumb.append(fun_eval_number[4])
         plot_calli_maxerr.append(max_error[4])
         ax_diff.plot(fun_eval_number[4], max_error[4], label=f'Variable Step RKF{order_variable}', linestyle='--',
@@ -537,6 +535,7 @@ for current_phase in range(len(central_bodies_per_phase)):
     ax_diff.set_yscale('log')
     ax_diff.set_xscale('log')
 
+plt.savefig('Figures/4_chosen_integrators.png', dpi=130, bbox_inches='tight')
 plt.show()
 
 
@@ -566,14 +565,12 @@ fig_chosenint.suptitle(
 axs[0].set_title('Callisto flyby')
 axs[1].set_title('Ganymede GCO500')
 
-# axs[0].legend(title="Tolerances")
-# axs[1].legend(title="Step Size")
-# Plot Calli data with a line and markers
+# Plot Callisto data with a line and markers
 axs[0].plot(list_of_calli_func, list_of_calli_maxerr, '-k')  # Label for line
 for x, y, label, marker in zip(list_of_calli_func, list_of_calli_maxerr, calli_labels, calli_markers):
     axs[0].plot(x, y, marker=marker, linestyle='-', label=label)  # Label for each marker
 
-# Plot Ganym data with a line and markers
+# Plot Ganymede data with a line and markers
 axs[1].plot(list_of_ganym_func, list_of_ganym_maxerr, '-k')  # Label for line
 for x, y, label, marker in zip(list_of_ganym_func, list_of_ganym_maxerr, ganym_labels, ganym_markers):
     axs[1].plot(x, y, marker=marker, linestyle='-', label=label)  # Label for each marker
@@ -597,6 +594,7 @@ for ax in (axs[0], axs[1]):
 
     # Add the line legend back after adding the markers legend
     ax.add_artist(legend_line)
+plt.savefig('Figures/4_chosen_integrators_settings.png', dpi=130, bbox_inches='tight')
 plt.show()
 
 ##############################################
@@ -604,7 +602,7 @@ plt.show()
 ##############################################
 
 # Integrator choice for orbit phase: Fixed Step RKF7(8)-RK8 (or Variable Step RKF78?)
-# Integrator choice for flyby phase: Variable Step RKF78\\
+# Integrator choice for flyby phase: Variable Step RKF56
 # Create figure and axes for subplots
 fig_diff, axes_diff = plt.subplots(nrows=1, ncols=2, figsize=(12, 7))
 fig_diff.suptitle('Integration error in the position vs. time for the chosen integrators')
@@ -623,14 +621,13 @@ for current_phase in range(len(central_bodies_per_phase)):
 
     ax_diff.axhline(y=1, color='r', linestyle='--')
 
-    if current_central_body == 'Callisto':  # Callisto flyby with variable RKF78
+    if current_central_body == 'Callisto':  # Callisto flyby with variable RKF56
         order_variable = 56  # Specific order variable [45, 56, 78]
     elif current_central_body == 'Ganymede':  # Ganymede GCO500 with fixed RKF78 (RK8)
         order_fixed = 8  # Specific order for fixed [4,6,8]
 
     # Fixed step size - only plot RKF8 on Ganymede plot
     if current_central_body == 'Ganymede':
-        # for ii in range(len(step_sizes)): # step_sizes = [16, 32, 64, 128, 256, 512]
         ii = 4
         file_output_identifier = (f'SimulationOutput/Q4_step_size_index_{ii}_phase_index{current_phase}_rk{order_fixed}_benchmark_difference.dat')
         data = dat_to_array(file_output_identifier)
@@ -639,12 +636,10 @@ for current_phase in range(len(central_bodies_per_phase)):
         upper_time_limit = time[-1] - 3 * ref_dt
         data_accepted = data[(data[:, 0] > lower_time_limit) & (data[:, 0] < upper_time_limit)]
         error = np.linalg.norm(data_accepted[:, 1:4], axis=1)
-        # max_error[2, ii] = np.max(error)  # Index 2 is arbitrary here for storage
         ax_diff.plot((data_accepted[:,0] - data_accepted[0,0])/3600, error, label=f'Fixed Step RK{order_fixed}, Step Size={step_sizes[ii]}s', linestyle='dotted', marker='x', markersize=3)
 
     # Variable step size - only plot RK56 on Callisto plot
     if current_central_body == 'Callisto': # [45, 56, 78]
-        # for ii in range(len(integration_tolerances)): # integration_tolerances = [1.0E-14, 1.0E-12, 1.0E-10, 1.0E-8, 1.0E-6]
         ii = 2
         file_output_identifier = (f'SimulationOutput/Q4_tolerance_index_{ii}_phase_index{current_phase}_rkf{order_variable}_benchmark_difference.dat')
         data = dat_to_array(file_output_identifier)
@@ -653,7 +648,6 @@ for current_phase in range(len(central_bodies_per_phase)):
         upper_time_limit = time[-1] - 3 * ref_dt
         data_accepted = data[(data[:, 0] > lower_time_limit) & (data[:, 0] < upper_time_limit)]
         error = np.linalg.norm(data_accepted[:, 1:4], axis=1)
-        # max_error[5, ii] = np.max(error)  # Index 5 is arbitrary here for storage
         ax_diff.plot((data_accepted[:,0] - data_accepted[0,0])/3600, error, label=f'Variable Step RKF{order_variable}, Tolerance={integration_tolerances[ii]}', linestyle='--', marker='o')
 
     ax_diff.legend(title="Integrator Type")
@@ -661,6 +655,6 @@ for current_phase in range(len(central_bodies_per_phase)):
     ax_diff.set_ylabel('Error [m]')
     ax_diff.grid(True)
     ax_diff.set_yscale('log')
-    # ax_diff.set_xscale('log')
 
+plt.savefig('Figures/4_chosen_error_over_time.png', dpi=130, bbox_inches='tight')
 plt.show()

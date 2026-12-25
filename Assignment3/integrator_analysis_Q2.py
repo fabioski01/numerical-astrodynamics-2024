@@ -1,6 +1,6 @@
 '''
 Copyright (c) 2010-2020, Delft University of Technology
-All rigths reserved
+All rights reserved
 
 This file is part of the Tudat. Redistribution and use in source and
 binary forms, with or without modification, are permitted exclusively
@@ -9,16 +9,15 @@ a copy of the license with this file. If not, please or visit:
 http://tudat.tudelft.nl/LICENSE.
 '''
 
-import os
+# Integration error with perturbations, estimated from step halving and from a benchmark.
+
 from integrator_analysis_helper_functions import *
 import matplotlib.pyplot as plt
 import numpy as np
 
-current_directory = os.getcwd( )
-
 # Load spice kernels.
 spice.load_standard_kernels()
-spice.load_kernel( current_directory + "/juice_mat_crema_5_1_150lb_v01.bsp" );
+spice.load_kernel("../data/juice_mat_crema_5_1_150lb_v01.bsp")
 
 # Create the bodies for the numerical simulation
 bodies = create_bodies( )
@@ -40,7 +39,7 @@ for current_phase in range(len(central_bodies_per_phase)):
     current_phase_start_time = initial_times_per_phase[current_phase]
     current_phase_end_time = current_phase_start_time + propagation_times_per_phase[current_phase]
 
-    # Define current centra
+    # Define current central body
     current_central_body = central_bodies_per_phase[current_phase]
 
     # Retrieve JUICE initial state
@@ -81,8 +80,7 @@ for current_phase in range(len(central_bodies_per_phase)):
             current_phase_start_time,
             integrator_settings,
             termination_settings,
-            # output_variables=dependent_variables_to_save
-        )  # swapped system_initial_state, departure_epoch, fixed_step_size, termination_settings
+        )
 
         # Propagate dynamics
         dynamics_simulator = numerical_simulation.create_dynamics_simulator(
@@ -137,6 +135,7 @@ for current_phase in range(len(central_bodies_per_phase)):
     ax_diff.grid(True)
     ax_diff.set_yscale('log')
 
+plt.savefig('Figures/2_step_halving.png', dpi=130, bbox_inches='tight')
 plt.show()
 
 ##############################################
@@ -156,8 +155,6 @@ ref_dt_list = [dt_flyby, dt_GCO500]
 for current_phase in range(len(central_bodies_per_phase)):
     ref_dt = ref_dt_list[current_phase]
     # for plotting
-    ax_diff = axes_diff[current_phase]
-    ax_diff.set_title(f"{current_central_body}; reference time Step: {ref_dt} [s]")
 
     ### GETTING BENCHMARKS DATA
     # Create initial state and time
@@ -167,6 +164,8 @@ for current_phase in range(len(central_bodies_per_phase)):
 
     # Define current central body
     current_central_body = central_bodies_per_phase[current_phase]
+    ax_diff = axes_diff[current_phase]
+    ax_diff.set_title(f"{current_central_body}; reference time step: {ref_dt} [s]")
 
     # Retrieve JUICE initial state
     initial_state = spice.get_body_cartesian_state_at_epoch(
@@ -276,4 +275,5 @@ for current_phase in range(len(central_bodies_per_phase)):
     ax_diff.grid(True)
     ax_diff.set_yscale('log')
 
+plt.savefig('Figures/2_benchmark.png', dpi=130, bbox_inches='tight')
 plt.show()
